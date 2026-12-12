@@ -1,0 +1,214 @@
+<article>
+<h1>Emitentes e certificado</h1>
+<p class="subtitle">
+  O emitente é o prestador do serviço: os dados do grupo <code>prest</code> da DPS, o regime
+  tributário, o provedor por onde as notas saem, as séries de DPS por ambiente e o certificado A1.
+  Os dois são configurados por <strong>upsert</strong>. Você descreve como eles devem estar, e o
+  SDK cria ou atualiza.
+</p>
+
+<h2 id="upsert">issuerUpsert: criar ou atualizar</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Features\IssuerUpsert\Dtos\FiscalNfseSdkIssuerUpsertDto;
+
+$result = FiscalNfseSdk::issuerUpsert(FiscalNfseSdkIssuerUpsertDto::from([
+    'external_id' => 'empresa-12',          // seu id (opcional, único)
+    'cnpj_cpf' => '11222333000181',         // a identidade do emitente. DV conferido no SDK
+    'im' => '123456',                       // inscrição municipal (opcional)
+    'x_nome' => 'MINHA EMPRESA LTDA',
+    'x_lgr' => 'Rua XV de Novembro', 'nro' => '500', 'x_bairro' => 'Centro',
+    'c_mun' => '4106902', 'cep' => '80020310',
+    'fone' => '4133334444',
+    'email' => 'fiscal@minhaempresa.com.br',
+    'op_simp_nac' => '3',                   // 1 não optante, 2 MEI, 3 ME/EPP
+    'reg_ap_trib_sn' => '1',                // só com op_simp_nac = 3
+    'reg_esp_trib' => '0',                  // regime especial municipal (0 = nenhum)
+    'provider' => 'nacional',               // por onde as notas saem
+    'issuer_series' => [
+        ['tp_amb' => '2', 'serie' => 1, 'numbering_mode' => 'AUTO', 'is_active' => true],
+        ['tp_amb' => '1', 'serie' => 1, 'numbering_mode' => 'AUTO', 'next_number' => 4501, 'is_active' => true],
+    ],
+]));
+
+$result->wasCreated();       // true na primeira vez (201), false nas seguintes (200)
+$result->issuer->public_id;  // ULID: o issuer_id das emissões</pre>
+</div>
+
+<h3 id="fields">Os campos</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Campo</th><th>Regra</th></tr></thead>
+<tbody>
+<tr><td><code>cnpj_cpf</code></td><td>Obrigatório. CNPJ (inclusive alfanumérico) ou CPF, sem máscara.</td></tr>
+<tr><td><code>caepf</code></td><td>Opcional, 14 dígitos. Só para emitente pessoa física (CPF).</td></tr>
+<tr><td><code>im</code></td><td>Opcional, até 15. Inscrição municipal.</td></tr>
+<tr><td><code>x_nome</code></td><td>Obrigatório, até 300. Razão social ou nome.</td></tr>
+<tr><td><code>x_lgr</code> · <code>nro</code> · <code>x_cpl</code> · <code>x_bairro</code></td><td>Endereço. Só o complemento é opcional.</td></tr>
+<tr><td><code>c_mun</code></td><td>Obrigatório, IBGE com 7 dígitos. Define o município emissor e o fuso usado no XML.</td></tr>
+<tr><td><code>cep</code></td><td>Obrigatório, 8 dígitos.</td></tr>
+<tr><td><code>fone</code> · <code>email</code></td><td>Opcionais. Telefone com 6 a 20 dígitos, e-mail até 80.</td></tr>
+<tr><td><code>op_simp_nac</code></td><td>Obrigatório. <code>FiscalNfseSdkIssuerOpSimpNacEnum</code>: 1 não optante, 2 MEI, 3 ME/EPP.</td></tr>
+<tr><td><code>reg_ap_trib_sn</code></td><td>Obrigatório com <code>op_simp_nac = 3</code> e proibido nos outros. <code>FiscalNfseSdkIssuerRegApTribSnEnum</code>.</td></tr>
+<tr><td><code>reg_esp_trib</code></td><td>Obrigatório. <code>FiscalNfseSdkIssuerRegEspTribEnum</code> (0 nenhum, 1 cooperativa, 2 estimativa...). MEI e ME/EPP com tudo pelo Simples (<code>reg_ap_trib_sn = 1</code>) usam 0.</td></tr>
+<tr><td><code>provider</code></td><td>Obrigatório na criação. <code>FiscalNfseSdkNfseProviderEnum</code>, hoje <code>nacional</code> (Ambiente Nacional). Na atualização, ausente mantém o atual.</td></tr>
+<tr><td><code>is_active</code></td><td>Na criação, todo emitente nasce ativo. <code>false</code> desativa.</td></tr>
+<tr><td><code>issuer_series</code></td><td>Séries de DPS por ambiente (veja abaixo).</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout note">
+  <span class="ico">i</span>
+  <div class="body">
+    <span class="t">Regime e provedor andam juntos</span>
+    <p>
+      Empresa do Simples Nacional (MEI ou ME/EPP) emite pelo Ambiente Nacional. Pedir outro
+      provedor para ela volta 422 em <code>errors.provider</code>.
+    </p>
+  </div>
+</div>
+
+<h3 id="how-it-decides">Como o SDK decide</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Passo</th><th>O que acontece</th></tr></thead>
+<tbody>
+<tr><td>1. Procura</td><td>Pelo <code>cnpj_cpf</code>, único na API. A busca da API é por trecho, então o SDK confere a igualdade exata (e segue o cursor, se preciso).</td></tr>
+<tr><td>2a. Não achou</td><td>Cria (201). Pedido com <code>is_active = false</code> vira criar e depois desativar, porque todo emitente nasce ativo.</td></tr>
+<tr><td>2b. Achou</td><td>Atualiza (200), <strong>mesclando</strong> com o cadastro atual. O PUT da API é completo, e o SDK cuida para nada se perder.</td></tr>
+<tr><td>Corrida</td><td>Dois upserts do mesmo CNPJ ao mesmo tempo: o que perder a criação (422 "CNPJ já em uso") procura de novo e atualiza.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="merge">O que muda na atualização</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>No pedido</th><th>Resultado</th></tr></thead>
+<tbody>
+<tr><td>Campo preenchido</td><td>Substitui o atual.</td></tr>
+<tr><td>Campo ausente (ou <code>null</code> por atribuição)</td><td>Mantém o atual.</td></tr>
+<tr><td>Campo informado como <code>null</code> no <code>from()</code></td><td>Apaga o valor (<code>['im' => null]</code>). O DTO sabe que ele veio.</td></tr>
+<tr><td><code>op_simp_nac</code> diferente de 3</td><td>O SDK limpa o <code>reg_ap_trib_sn</code> antigo, que só vale para ME/EPP.</td></tr>
+<tr><td>Série com o mesmo <code>tp_amb</code> + <code>serie</code></td><td>Atualiza a existente (herda o <code>id</code>).</td></tr>
+<tr><td>Série nova</td><td>É criada.</td></tr>
+<tr><td>Série não mencionada</td><td>Fica como está. Para tirar de uso, mande-a com <code>is_active = false</code>.</td></tr>
+<tr><td><code>next_number</code> menor que o atual</td><td>Ignorado: a numeração fiscal não volta (a API recusaria).</td></tr>
+<tr><td><code>is_active = false</code></td><td>Desativa. É o caminho para tirar de uso um emitente com notas.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="code"><pre data-lang="php">// Só trocar o e-mail e desativar a série de homologação:
+FiscalNfseSdk::issuerUpsert(FiscalNfseSdkIssuerUpsertDto::from([
+    ...$cadastroBasico,   // os obrigatórios (o DTO valida o cadastro como um todo)
+    'email' => 'notas@minhaempresa.com.br',
+    'issuer_series' => [['tp_amb' => '2', 'serie' => 1, 'numbering_mode' => 'AUTO', 'is_active' => false]],
+]));</pre>
+</div>
+
+<div class="callout warn">
+  <span class="ico">!</span>
+  <div class="body">
+    <span class="t">CNPJ/CPF e município são a identidade</span>
+    <p>
+      Mudar o <code>cnpj_cpf</code> no pedido não "renomeia" o emitente: um documento novo é
+      outro emitente, e o upsert cria. Depois da primeira nota, a API também não deixa mudar
+      <code>cnpj_cpf</code> nem <code>c_mun</code>, porque eles entram no número da DPS. Para um
+      novo município, cadastre outro emitente.
+    </p>
+  </div>
+</div>
+
+<h3 id="series">Séries de DPS e numeração</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Campo</th><th>Regra</th></tr></thead>
+<tbody>
+<tr><td><code>tp_amb</code> + <code>serie</code></td><td>Uma série por ambiente, de 1 a 89999. Série e número formam o id da DPS, então cada sistema que emite pelo mesmo CNPJ precisa da sua série.</td></tr>
+<tr><td><code>description</code></td><td>Opcional, até 60. Só para você se achar.</td></tr>
+<tr><td><code>numbering_mode</code></td><td><code>AUTO</code>: a API escolhe o número da DPS. <code>MANUAL</code>: cada emissão informa o <code>n_dps</code>. Série nova sem modo nasce <code>AUTO</code>.</td></tr>
+<tr><td><code>next_number</code></td><td>Próximo número (migrando de outro emissor, comece de onde parou). Ausente numa série nova começa em 1.</td></tr>
+<tr><td><code>is_active</code></td><td>Obrigatório. Série inativa recusa emissão (409 <code>FNS-4001</code>).</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Série já usada em notas não pode ser removida nem trocar de ambiente ou de número. A API
+  recusa, e o caminho é desativá-la.
+</p>
+
+<h2 id="certificate">issuerCertificateUpsert: o certificado A1 em uso</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Features\IssuerCertificateUpsert\Dtos\FiscalNfseSdkIssuerCertificateUpsertDto;
+
+$cert = FiscalNfseSdk::issuerCertificateUpsert(
+    $issuerId,
+    FiscalNfseSdkIssuerCertificateUpsertDto::fromFile('/caminho/empresa.pfx', $senha),
+    // ou ::fromContent($bytesDoPfx, $senha). Upload: $request->file('pfx')->get()
+);
+
+$cert->wasCreated();             // false: esse PFX já era o ativo, nada foi enviado
+$cert->certificate->valid_until; // vencimento</pre>
+</div>
+<p>
+  O SDK abre o PFX localmente e compara o thumbprint SHA-1 com o certificado ativo do emitente.
+  Se for o mesmo, devolve o ativo (200) sem reenviar, porque a API recusaria o PFX repetido. Se for
+  outro, envia (201): a API confere validade e titular (raiz do CNPJ ou o CPF), coloca o novo
+  em uso e marca o anterior como <code>REPLACED</code>, sem janela sem certificado. PFX e senha
+  nunca voltam em resposta alguma.
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Situação</th><th>Resposta</th></tr></thead>
+<tbody>
+<tr><td>Mesmo certificado já ativo</td><td>200, sem envio</td></tr>
+<tr><td>Certificado novo</td><td>201</td></tr>
+<tr><td>Senha errada, vencido, titular diferente</td><td>422 em <code>errors.pfx_base64</code></td></tr>
+<tr><td>Certificado antigo (já <code>REPLACED</code>) de volta</td><td>422 "já foi cadastrado". A API não reativa um certificado substituído.</td></tr>
+<tr><td>Emitente inexistente</td><td>404</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout note">
+  <span class="ico">i</span>
+  <div class="body">
+    <span class="t">Vencimento</span>
+    <p>
+      A API avisa por webhook (<code>certificate.expiring</code>) a 30, 15, 7 e 1 dia do fim, e
+      <code>certificate.expired</code> depois. Com o certificado vencido, a emissão volta 409
+      <code>FNS-4002</code>, mas DANFSe e XML continuam disponíveis. Sem a extensão
+      <code>openssl</code> no PHP (ou com um PFX antigo que o OpenSSL local não abre), o SDK
+      envia direto e a API decide.
+    </p>
+  </div>
+</div>
+
+<h2 id="query">Listar e consultar</h2>
+<div class="code"><pre data-lang="php">$page = FiscalNfseSdk::issuerList();                  // por razão social
+$issuer = FiscalNfseSdk::issuerFind($issuerId)->issuer;
+
+$issuer->issuer_series;        // séries, com id
+$issuer->issuer_certificates;  // metadados, o ativo primeiro
+$issuer->provider_warnings;    // avisos prontos para mostrar ao usuário
+
+FiscalNfseSdk::issuerCertificateFind($issuerId, $issuer->issuer_certificates[0]->id);</pre>
+</div>
+<p>
+  <code>provider_warnings</code> só vem no <code>issuerFind()</code>. É uma lista de textos que não
+  bloqueiam o cadastro, mas avisam de um problema na emissão. Hoje: emitente não optante pelo
+  Ambiente Nacional num município que ainda não emite por lá para o regime normal. Nesse caso a
+  emissão seria recusada, e a saída é trocar o provedor. Lista vazia quando está tudo certo.
+</p>
+<div class="code"><pre data-lang="php">foreach ($issuer->provider_warnings as $aviso) {
+    // "Em Produção, este município ainda não emite pelo Ambiente Nacional para empresas do regime normal. ..."
+    $this->mostrarAviso($aviso);
+}</pre>
+</div>
+
+<h2 id="delete">Excluir</h2>
+<div class="code"><pre data-lang="php">$result = FiscalNfseSdk::issuerDelete($issuerId); // 204</pre>
+</div>
+<p>
+  Só emitente <strong>sem documento fiscal</strong> (nota, evento, XML): séries e certificados
+  vão junto. Com documento, 406. Histórico fiscal não se apaga. Desative com
+  <code>issuerUpsert()</code> e <code>is_active = false</code>.
+</p>
+</article>

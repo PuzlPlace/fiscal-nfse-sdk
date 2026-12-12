@@ -1,0 +1,104 @@
+<article>
+<h1>Consultar NFS-e</h1>
+<p class="subtitle">
+  <code>nfseFind()</code> devolve a nota inteira: a mesma árvore do envio, o que a API e o
+  provedor preencheram e blocos prontos para a tela. <code>nfseList()</code> lista com filtros.
+</p>
+
+<h2 id="find">Uma nota</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkNfseIncludeEnum as Inc;
+
+$nfse = FiscalNfseSdk::nfseFind($nfseId)->nfse;                          // sem itens e eventos
+$nfse = FiscalNfseSdk::nfseFind($nfseId, Inc::ITEMS, Inc::EVENTS)->nfse; // com os dois
+$nfse = FiscalNfseSdk::nfseFind($nfseId, ...Inc::cases())->nfse;        // tudo</pre>
+</div>
+<p>
+  <code>nfse_items</code> (<code>Inc::ITEMS</code>) e <code>nfse_events</code>
+  (<code>Inc::EVENTS</code>) só vêm quando pedidos. Sem o include, ficam <code>null</code> (não
+  vazios). As partes e os demais grupos sempre vêm.
+</p>
+
+<h2 id="blocks">O que tem na nota</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Propriedade</th><th>Conteúdo</th></tr></thead>
+<tbody>
+<tr><td><code>status</code> · <code>statusEnum()</code></td><td>Estado da nota: <code>PENDING</code>, <code>SIGNED</code>, <code>SENT</code>, <code>IN_QUERY</code>, <code>AUTHORIZED</code>, <code>REJECTED</code>, <code>DISCARDED</code>, <code>CANCELED</code>, <code>SUBSTITUTED</code> ou <code>BLOCKED</code>.</td></tr>
+<tr><td><code>reference</code> · <code>external_id</code> · <code>issuer_id</code></td><td>Seus identificadores e o emitente.</td></tr>
+<tr><td><code>tp_amb</code> · <code>provider</code></td><td>Ambiente e provedor por onde a nota saiu.</td></tr>
+<tr><td><code>serie</code> · <code>n_dps</code> · <code>dps_id</code> · <code>dh_emi</code></td><td>Identificação da DPS enviada.</td></tr>
+<tr><td><code>ch_nfse</code> · <code>n_nfse</code> · <code>dh_proc</code></td><td>Chave de 50 posições, número da NFS-e e data de processamento, dados pelo provedor.</td></tr>
+<tr><td><code>v_bc</code> · <code>p_aliq_aplic</code> · <code>v_issqn</code> · <code>v_total_ret</code> · <code>v_liq</code></td><td>Valores calculados pelo provedor.</td></tr>
+<tr><td><code>provider_result</code></td><td>Último retorno do provedor: <code>code</code>, <code>message</code>, <code>advice</code> (o que fazer) e a identificação da NFS-e gerada.</td></tr>
+<tr><td><code>last_error</code></td><td>Última mensagem de erro, pronta para exibir.</td></tr>
+<tr><td><code>nfse_parties</code></td><td>Prestador (cópia do emitente na emissão), tomador, intermediário e destinatário, cada um com <code>role</code>.</td></tr>
+<tr><td><code>substitutes</code> · <code>substituted_by</code></td><td>A nota que esta substituiu, e a que substituiu esta (<code>public_id</code>, <code>n_nfse</code>, <code>ch_nfse</code>).</td></tr>
+<tr><td><code>attention</code></td><td>Alerta que exige uma pessoa (<code>reason</code>, <code>message</code>, <code>occurred_at</code>).</td></tr>
+<tr><td><code>signed_at</code> · <code>sent_at</code> · <code>authorized_at</code> · <code>canceled_at</code></td><td>Marcos da nota, em UTC.</td></tr>
+<tr><td><code>links</code></td><td>Rotas de XML, DANFSe, eventos e linha do tempo.</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Datas e horas chegam em UTC <code>AAAA-MM-DDThh:mm:ssZ</code>. Converta para a hora local só na
+  exibição. <code>d_compet</code> é data pura (<code>AAAA-MM-DD</code>).
+</p>
+
+<h3 id="advice">O que fazer com o retorno do provedor</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th><code>advice</code></th><th>Significado</th></tr></thead>
+<tbody>
+<tr><td><code>none</code></td><td>Desfecho final: sucesso, ou recusa que não muda com nova tentativa.</td></tr>
+<tr><td><code>fix_input</code></td><td>Corrija os dados e reenvie com a mesma <code>reference</code>.</td></tr>
+<tr><td><code>consult_dps</code> · <code>consult_key</code></td><td>Situação incerta. A API consulta o provedor antes de qualquer reenvio.</td></tr>
+<tr><td><code>wait_and_retry</code></td><td>Aguardar. A API tenta de novo sozinha.</td></tr>
+<tr><td><code>escalate</code></td><td>Precisa de uma pessoa: certificado, cadastro, convênio do município.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="code"><pre data-lang="php">if ($nfse->attention !== null) {
+    Log::warning('NFS-e precisa de atenção', [
+        'nfse' => $nfse->public_id,
+        'motivo' => $nfse->attention->reason,     // ex.: CERTIFICATE_INVALID
+        'mensagem' => $nfse->attention->message,
+    ]);
+}</pre>
+</div>
+
+<h2 id="list">Listar</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Features\NfseList\Dtos\FiscalNfseSdkNfseListFilterDto;
+
+$page = FiscalNfseSdk::nfseList(FiscalNfseSdkNfseListFilterDto::from([
+    'issuer_id' => $issuerId,
+    'status' => ['AUTHORIZED', 'CANCELED'],
+    'from' => '2026-10-01T03:00:00Z', 'to' => '2026-11-01T02:59:59Z',   // emissão em UTC (dia local convertido)
+]));
+
+foreach ($page->items as $item) {
+    $item->n_nfse; $item->v_serv; $item->statusEnum();
+}</pre>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Filtro</th><th>Regra</th></tr></thead>
+<tbody>
+<tr><td><code>reference</code></td><td>Só a nota ativa da referência. É o jeito de achar a nota de um pedido.</td></tr>
+<tr><td><code>ch_nfse</code></td><td>Chave da NFS-e, 50 caracteres.</td></tr>
+<tr><td><code>provider_reference</code></td><td>Id da nota no provedor municipal.</td></tr>
+<tr><td><code>external_id</code> · <code>taker_document</code></td><td>Seu id. CNPJ ou CPF do tomador, sem máscara.</td></tr>
+<tr><td><code>issuer_id</code> · <code>tp_amb</code> · <code>provider</code></td><td>Emitente, ambiente e provedor.</td></tr>
+<tr><td><code>serie</code> · <code>n_dps</code> · <code>n_nfse</code></td><td>Número da DPS ou número da NFS-e dado pelo provedor.</td></tr>
+<tr><td><code>status</code></td><td>Um ou vários estados.</td></tr>
+<tr><td><code>fin_nfse</code></td><td>Finalidade da nota.</td></tr>
+<tr><td><code>from</code> · <code>to</code></td><td>Emissão em UTC <code>AAAA-MM-DDThh:mm:ssZ</code>, inclusivos nas duas pontas. Converta o dia local antes de enviar.</td></tr>
+<tr><td><code>limit</code> · <code>page</code></td><td>1 a 100 (padrão 15) · cursor (<a href="#pagination">Paginação</a>).</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  A lista vem da nota mais nova para a mais antiga. O item é um resumo: identificação (série,
+  <code>n_dps</code>, <code>n_nfse</code>, <code>ch_nfse</code>), estado, competência,
+  <code>v_serv</code>, <code>v_liq</code> e datas. Para o resto, <code>nfseFind()</code>.
+</p>
+</article>

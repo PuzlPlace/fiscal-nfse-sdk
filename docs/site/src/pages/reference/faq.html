@@ -1,0 +1,160 @@
+<article>
+<h1>FAQ</h1>
+<p class="subtitle">Dúvidas frequentes na integração da NFS-e.</p>
+
+<h2 id="accepted-is-not-authorized">201 quer dizer que a nota foi autorizada?</h2>
+<p>
+  Não. 201 na emissão é "recebi e vou processar": a nota volta <code>PENDING</code>. A autorização chega por
+  webhook (<code>nfse.authorized</code>) ou consultando <code>nfseFind()</code>. Ver
+  <a href="#async">Assíncrono e idempotente</a>.
+</p>
+
+<h2 id="timeout">A chamada deu timeout. Emitiu ou não?</h2>
+<p>
+  Não dá para saber, e não precisa. Repita a <strong>mesma</strong> chamada, com a mesma
+  <code>reference</code>: ou ela é criada agora, ou você recebe a nota que já existe. Nunca troque a
+  <code>reference</code> para "tentar de novo".
+</p>
+
+<h2 id="which-reference">Que valor uso na reference?</h2>
+<p>
+  O id do documento de origem no seu sistema (pedido, contrato, fatura): estável, único por nota,
+  até 64 caracteres de <code>A-Z a-z 0-9 . _ : / -</code>. Se o mesmo documento puder gerar mais de
+  uma nota (uma substituta, por exemplo), inclua isso na <code>reference</code>
+  (<code>fatura-10-subst-1</code>).
+</p>
+
+<h2 id="rejected">A nota foi rejeitada. E agora?</h2>
+<p>
+  Leia <code>$nfse->provider_result</code> (<code>code</code>, <code>message</code> e
+  <code>advice</code>, que diz o que fazer) ou <code>$nfse->last_error</code>. Corrija o dado e
+  chame <code>nfseCreate()</code> de novo com a <strong>mesma</strong> <code>reference</code>. A API
+  reaproveita a nota e o número da DPS. Se for desistir, use <code>nfseDiscard()</code>.
+</p>
+
+<h2 id="no-invalidation">Por que não existe inutilização?</h2>
+<p>
+  Porque a NFS-e não tem esse conceito. O número da DPS que nunca virou nota simplesmente fica sem
+  uso. Para desistir de uma nota <code>PENDING</code> ou <code>REJECTED</code>, chame
+  <code>nfseDiscard()</code>: ela vira <code>DISCARDED</code> e o webhook
+  <code>nfse.discarded</code> avisa. Nota autorizada não se descarta, se cancela.
+</p>
+
+<h2 id="cancel-returns-event">Por que o nfseCancel() devolve um evento e não a nota?</h2>
+<p>
+  Porque o cancelamento é um pedido ao provedor (o evento 101101), com vida própria. O
+  <code>$result->event</code> mostra o estado desse pedido. 202 quer dizer que ele segue em
+  andamento, 200 que o desfecho já é conhecido. A nota só vira <code>CANCELED</code> quando o
+  provedor registra o evento, e aí chega o webhook <code>nfse.canceled</code>. Se o provedor recusar,
+  chega <code>nfse.cancellation_rejected</code> e a nota continua <code>AUTHORIZED</code>. Ver
+  <a href="#events">Eventos</a>.
+</p>
+
+<h2 id="substitution">Como funciona a substituição?</h2>
+<p>
+  <code>nfseSubstitute()</code> emite uma nota <strong>nova</strong>, com <code>reference</code>
+  própria, apontando para a original. O retorno é a nova nota. A original só vira
+  <code>SUBSTITUTED</code> quando o Ambiente Nacional registra o cancelamento por substituição
+  (evento 105102), e aí chega <code>nfse.substituted</code>. A original precisa estar
+  <code>AUTHORIZED</code> e a substituta precisa ser do mesmo emitente e ambiente. Se o provedor da
+  nota não oferece substituição, a resposta é 422 <code>FNS-5002</code>.
+</p>
+
+<h2 id="provider">Quem é o provedor? E o provedor municipal?</h2>
+<p>
+  O provedor é quem gera a NFS-e. Ele é escolhido no cadastro do emitente (<code>provider</code>) e
+  fica gravado em cada nota. Hoje o valor de produção é <code>nacional</code>, o Ambiente Nacional
+  (Sefin Nacional / ADN). Provedores municipais diretos entram como novos valores de
+  <code>FiscalNfseSdkNfseProviderEnum</code> quando a API passar a atendê-los. Nem toda operação
+  existe em todo provedor. Quando não existe, a resposta é 422 <code>FNS-5002</code>.
+</p>
+
+<h2 id="blocked-429">Recebi 503 FNS-6001. O que houve?</h2>
+<p>
+  O provedor está indisponível para aquele emitente. Pode ser o disjuntor aberto (o provedor caiu,
+  webhook <code>provider.circuit_opened</code>) ou um bloqueio por excesso de chamadas: o provedor
+  respondeu 429 e a API suspendeu as chamadas do emitente até <code>blocked_until</code> (webhook
+  <code>provider.issuer_blocked</code>). No primeiro caso, as notas esperam e saem sozinhas quando
+  ele volta. No segundo, procure o que está chamando <code>nfseSync()</code> em laço. Espere o
+  webhook em vez de consultar o provedor sem parar.
+</p>
+
+<h2 id="sync">Quando chamo nfseSync()?</h2>
+<p>
+  Quase nunca. A API acompanha a nota sozinha e avisa por webhook. Use <code>nfseSync()</code> numa
+  ação pontual, como um botão "conferir agora" para uma nota parada. Chamar em laço gasta cota do
+  provedor e pode bloquear o emitente (429).
+</p>
+
+<h2 id="preview">Dá para ver a nota antes de emitir?</h2>
+<p>
+  Sim. <code>nfsePreview()</code> recebe o mesmo DTO do <code>nfseCreate()</code> e devolve um
+  DANFSe em PDF sem valor fiscal. Nada é gravado, nenhum número é reservado e nada vai ao provedor.
+  O número mostrado é o próximo da série. O emitente precisa ter certificado A1 válido. Ver <a href="#documents">Documentos</a>.
+</p>
+
+<h2 id="environments">Como separo homologação e produção?</h2>
+<p>
+  Pelo <code>tp_amb</code> de cada operação (<code>1</code> produção, <code>2</code> homologação, a
+  "produção restrita" do Ambiente Nacional) e pelas séries do emitente, uma por ambiente. A mesma
+  instalação do SDK e o mesmo token servem aos dois. Nota de homologação não tem valor fiscal.
+</p>
+
+<h2 id="number">Posso escolher o número da DPS?</h2>
+<p>
+  Só em série <code>MANUAL</code> (envie <code>n_dps</code>). Em <code>AUTO</code> a API numera, e
+  enviar <code>n_dps</code> volta 422 <code>FNS-4006</code>. O número da NFS-e
+  (<code>n_nfse</code>) é outro: quem dá é o provedor, na autorização. Ver
+  <a href="#issuing">Emitir NFS-e</a>.
+</p>
+
+<h2 id="decimal-float">Posso mandar float nos valores?</h2>
+<p>
+  Pode (<code>150.5</code>, <code>0.1 + 0.2</code>): o SDK envia string na escala certa. Se o float
+  tiver mais casas do que o campo aceita (<code>1.234</code> em 2 casas), o SDK recusa em vez de
+  arredondar. Para controle total, mande string.
+</p>
+
+<h2 id="cnpj-mask">Posso mandar CNPJ com máscara?</h2>
+<p>
+  Não: o valor vai literal para o XML. Remova a pontuação (<code>preg_replace('/\D/', '', $cnpj)</code>).
+  Para o CNPJ alfanumérico, mantenha as letras maiúsculas.
+</p>
+
+<h2 id="empty-vs-error">O que acontece com campo vazio?</h2>
+<p>
+  <code>null</code> e lista vazia não vão no corpo. Atenção: string vazia (<code>''</code>)
+  <em>vai</em>, e a API pode recusá-la. Normalize <code>''</code> para <code>null</code> antes (o
+  <code>from()</code> do PzDto já trata string vazia como nulo em campos opcionais tipados).
+</p>
+
+<h2 id="job-upsert">Rodo o issuerUpsert a cada deploy?</h2>
+<p>
+  Pode. Ele procura o emitente pelo CNPJ/CPF e só altera o que mudou. O
+  <code>issuerCertificateUpsert()</code> não reenvia um PFX que já é o ativo. Cada um custa
+  algumas requisições de leitura, então prefira rodar na mudança de configuração, não a cada
+  requisição.
+</p>
+
+<h2 id="multi-tenant">Atendo várias empresas. Como organizo?</h2>
+<p>
+  Um emitente por empresa, todas no mesmo Fiscal-nfse e com o mesmo token. Guarde o
+  <code>public_id</code> do emitente junto da empresa e passe-o como <code>issuer_id</code> em cada
+  emissão. Use <code>external_id</code> para achar o emitente pelo seu id.
+</p>
+
+<h2 id="offline-tests">Como testo sem o provedor?</h2>
+<p>
+  No seu código, <code>FiscalNfseSdk::fake()</code> (<a href="#fake">ver</a>). Contra um Fiscal-nfse
+  de verdade, o emitente pode usar o provedor <code>fake</code>, um simulador que só existe em
+  ambiente local e de testes da API. E há sempre a homologação (<code>tp_amb = 2</code>) do
+  Ambiente Nacional real.
+</p>
+
+<h2 id="new-version">A API ganhou um campo. Preciso atualizar o SDK?</h2>
+<p>
+  Para ler, não: campo desconhecido é ignorado e valor de enum novo chega como string. Para
+  <em>enviar</em> o campo novo, sim. Atualize o SDK (ou abra uma issue para rodar o
+  <a href="#maintenance">sync</a>).
+</p>
+</article>

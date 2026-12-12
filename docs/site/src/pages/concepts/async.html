@@ -1,0 +1,99 @@
+<article>
+<h1>Assíncrono e idempotente</h1>
+<p class="subtitle">
+  Nenhuma chamada do SDK espera o provedor da NFS-e. Tudo que muda estado no provedor é aceito
+  pela API na hora, processado em segundo plano e informado por webhook. Entender isso evita os
+  dois erros clássicos: tratar "aceita" como autorizada e emitir duas vezes.
+</p>
+
+<h2 id="operations">O que é assíncrono</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Operação</th><th>Resposta imediata</th><th>Desfecho</th></tr></thead>
+<tbody>
+<tr><td><code>nfseCreate()</code></td><td>201 com a nota <code>PENDING</code></td><td><code>nfse.authorized</code> ou <code>nfse.rejected</code></td></tr>
+<tr><td><code>nfseSubstitute()</code></td><td>201 com a <strong>nova</strong> nota <code>PENDING</code></td><td><code>nfse.authorized</code> ou <code>nfse.rejected</code> na nova e <code>nfse.substituted</code> na original</td></tr>
+<tr><td><code>nfseCancel()</code></td><td>202 com o <strong>evento</strong> de cancelamento (a nota continua <code>AUTHORIZED</code>). 200 se o desfecho já é conhecido.</td><td><code>nfse.canceled</code> ou <code>nfse.cancellation_rejected</code></td></tr>
+<tr><td><code>nfseSync()</code></td><td>202 com a nota como está</td><td>o webhook do estado a que ela chegar</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Consultas, documentos (XML, DANFSe, prévia, linha do tempo), descarte, cadastro de emitente,
+  certificado e tabelas de referência são síncronos. Nenhum deles espera o provedor.
+</p>
+
+<h2 id="states">Os estados da nota</h2>
+<div class="code"><pre data-lang="out">PENDING → SIGNED → SENT → IN_QUERY → AUTHORIZED ──► CANCELED
+                                   │            ├► SUBSTITUTED
+                                   │            └► BLOCKED ──► (desbloqueio) AUTHORIZED
+                                   └► REJECTED ──► (reenvio corrigido) PENDING
+                                                └► DISCARDED</pre>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Estado</th><th>Final?</th><th>O que fazer</th></tr></thead>
+<tbody>
+<tr><td><code>PENDING</code> · <code>SIGNED</code> · <code>SENT</code> · <code>IN_QUERY</code></td><td><span class="no">não</span></td><td>Esperar o webhook. A API resolve sozinha respostas indefinidas do provedor (consulta, DPS duplicada, timeout).</td></tr>
+<tr><td><code>AUTHORIZED</code></td><td><span class="no">não</span></td><td>Entregar DANFSe/XML. Pode ainda ser cancelada, substituída ou bloqueada pelo município.</td></tr>
+<tr><td><code>REJECTED</code></td><td><span class="no">não</span></td><td>Corrigir e reenviar com a <strong>mesma</strong> <code>reference</code> (mesmo número), ou desistir com <code>nfseDiscard()</code>.</td></tr>
+<tr><td><code>BLOCKED</code></td><td><span class="no">não</span></td><td>Bloqueada por ofício do município. Quando ele desbloqueia, a nota volta a <code>AUTHORIZED</code> (<code>nfse.unblocked</code>).</td></tr>
+<tr><td><code>CANCELED</code> · <code>SUBSTITUTED</code> · <code>DISCARDED</code></td><td><span class="yes">sim</span></td><td>Nada. A NFS-e não tem inutilização: o número da DPS descartada fica sem uso.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="idempotency">Idempotência pela reference</h2>
+<p>
+  A <code>reference</code> é a chave de idempotência <strong>permanente</strong> da emissão: a
+  mesma <code>reference</code> nunca gera uma segunda nota.
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Mesma reference, e...</th><th>Resposta</th></tr></thead>
+<tbody>
+<tr><td>mesmo corpo, qualquer estado</td><td>200 com a nota atual. Nada é refeito.</td></tr>
+<tr><td>outro corpo, nota em processamento</td><td>409 <code>FNS-2001</code>. Espere o desfecho.</td></tr>
+<tr><td>outro corpo, nota <code>REJECTED</code> por erro de conteúdo</td><td>201: é o <strong>reenvio corrigido</strong>, com o mesmo número</td></tr>
+<tr><td>outro corpo, nota finalizada (ou rejeitada sem correção possível)</td><td>422 <code>FNS-2003</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout trap">
+  <span class="ico">⚠</span>
+  <div class="body">
+    <span class="t">Timeout não é "não emitiu"</span>
+    <p>
+      Se a chamada caiu por rede (<code>CONNECTION_FAILED</code>), a nota pode ter sido aceita.
+      Repita a <strong>mesma</strong> chamada, com a mesma <code>reference</code>: ou ela é criada
+      agora, ou você recebe a que já existe. Gerar uma <code>reference</code> nova a cada
+      tentativa é o caminho para duas notas do mesmo pedido.
+    </p>
+  </div>
+</div>
+
+<div class="code"><pre data-lang="php">$dto = FiscalNfseSdkNfseCreateDto::from($dados); // reference = id do pedido
+
+for ($tentativa = 1; $tentativa &lt;= 3; $tentativa++) {
+    $result = FiscalNfseSdk::nfseCreate($dto);
+    if (! $result->isRetryable()) {
+        break;
+    }
+    sleep($tentativa * 2);
+}</pre>
+</div>
+<p>
+  A substituição segue a mesma regra, pela <code>reference</code> da <strong>nova</strong> nota.
+</p>
+
+<h2 id="without-webhook">Sem webhook</h2>
+<p>
+  Dá para trabalhar só com consulta (<code>nfseFind()</code>). O GET é sempre a fonte da verdade.
+  Consulte com intervalo crescente (2 s, 5 s, 15 s...) até um estado final. Para acelerar uma
+  nota parada, há o <code>nfseSync()</code>, mas não o chame em laço: cada sync pode virar
+  consulta ao provedor. Se o provedor responder com excesso de chamadas (429), a API bloqueia o
+  emitente até <code>blocked_until</code> (webhook <code>provider.issuer_blocked</code>) e, nesse
+  tempo, as operações dele voltam 503 <code>FNS-6001</code>.
+</p>
+</article>

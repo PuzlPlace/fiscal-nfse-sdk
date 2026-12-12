@@ -1,0 +1,122 @@
+<article>
+<h1>XML, DANFSe e linha do tempo</h1>
+<p class="subtitle">
+  Os documentos da nota saem do que a API guardou. Não consultam o provedor e não dependem do
+  certificado. O retorno é um <code>FiscalNfseSdkFileResultDto</code>.
+</p>
+
+<h2 id="file">O retorno de arquivo</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>string $content</code></td><td>Os bytes, exatamente como a API entregou. Vazio quando há erro.</td></tr>
+<tr><td><code>string $content_type</code></td><td><code>application/xml</code> ou <code>application/pdf</code>.</td></tr>
+<tr><td><code>string $filename</code></td><td>Nome sugerido: <code>{ch_nfse}.xml</code> no XML da nota (<code>DPS...xml</code> se ainda não autorizada), <code>{chave}-{tpEvento}-{seq}.xml</code> no XML de evento e <code>{nota}-{troca}.xml</code> na linha do tempo. Vazio no DANFSe e na prévia: monte o seu a partir da nota.</td></tr>
+<tr><td><code>saveTo(string $path): bool</code></td><td>Grava em disco.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout trap">
+  <span class="ico">⚠</span>
+  <div class="body">
+    <span class="t">Não reformate o XML</span>
+    <p>
+      O XML é entregue byte a byte como foi assinado. Passar por <code>DOMDocument</code> com
+      <code>formatOutput</code> ou <code>simplexml</code> e regravar quebra a assinatura. Guarde
+      ou repasse o <code>$content</code> como veio.
+    </p>
+  </div>
+</div>
+
+<h2 id="xml">XML da nota</h2>
+<div class="code"><pre data-lang="php">$xml = FiscalNfseSdk::nfseXml($nfseId);
+
+if ($xml->isSuccess()) {
+    Storage::put("nfse/{$nfseId}.xml", $xml->content);
+}</pre>
+</div>
+<p>
+  Nota com NFS-e gerada (autorizada, cancelada, substituída, bloqueada): o XML da NFS-e devolvido
+  pelo provedor. Sem NFS-e (rejeitada, em processamento): a última DPS assinada. Nota
+  <code>PENDING</code>, ainda não assinada → 409 <code>FNS-5001</code>.
+</p>
+
+<h2 id="danfse">DANFSe</h2>
+<div class="code"><pre data-lang="php">$danfse = FiscalNfseSdk::nfseDanfse($nfseId);
+
+return response($danfse->content, 200, ['Content-Type' => 'application/pdf']);</pre>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Estado da nota</th><th>DANFSe</th></tr></thead>
+<tbody>
+<tr><td><code>AUTHORIZED</code> · <code>BLOCKED</code></td><td>Sim.</td></tr>
+<tr><td><code>CANCELED</code> · <code>SUBSTITUTED</code></td><td>Sim, com a marca de cancelada ou substituída.</td></tr>
+<tr><td>Sem NFS-e gerada (rejeitada, em processamento, descartada)</td><td>409 <code>FNS-5001</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  O PDF é gerado na hora a partir do XML da NFS-e, sem chamar o provedor. Não há escolha de
+  leiaute: é um só.
+</p>
+
+<h2 id="preview">Pré-visualização do DANFSe (antes de emitir)</h2>
+<div class="code"><pre data-lang="php">$dto = FiscalNfseSdkNfseCreateDto::from($dadosDaNota);   // o mesmo DTO do nfseCreate()
+$previa = FiscalNfseSdk::nfsePreview($dto);
+
+if ($previa->has_error) {
+    return $previa->errors;                          // 422: campos do corpo ou do leiaute
+}
+
+return response($previa->content, 200, ['Content-Type' => 'application/pdf']);</pre>
+</div>
+<p>
+  O DANFSe em PDF da nota que o <code>nfseCreate()</code> emitiria, marcado "SEM VALOR FISCAL". A
+  DPS é montada e validada (regras e leiaute), mas <strong>nada é gravado</strong> no Fiscal-nfse
+  nem enviado ao provedor: nenhuma nota, número reservado ou webhook. O número impresso é o
+  <code>n_dps</code> do DTO ou o próximo da série. O emitente precisa de certificado A1 válido.
+</p>
+
+<h2 id="event-documents">XML dos eventos</h2>
+<div class="code"><pre data-lang="php">$events = FiscalNfseSdk::nfseEventList($nfseId);
+
+foreach ($events->items as $event) {
+    if ($event->links?->xml) {
+        $xml = FiscalNfseSdk::nfseEventXml($nfseId, $event->public_id);
+        $xml->saveTo(storage_path('nfse/'.$xml->filename));
+    }
+}</pre>
+</div>
+<p>
+  <code>nfseEventXml()</code> devolve o XML do evento registrado ou, sem ele, o pedido assinado
+  (enviado ou rejeitado). Evento ainda pendente → 409 <code>FNS-5001</code>. Eventos não têm PDF
+  próprio: o cancelamento e a substituição aparecem como marca no DANFSe da nota.
+</p>
+
+<h2 id="timeline">Linha do tempo</h2>
+<div class="code"><pre data-lang="php">$timeline = FiscalNfseSdk::withActor('acme:user:7', 'José da Silva')->nfseTimeline($nfseId);
+
+foreach ($timeline->items as $item) {
+    // $item->kind: step (passo) | exchange (troca de XML com o provedor)
+    // $item->status_from, $item->status_to, $item->message, $item->actor_name
+    if ($item->response_xml_log_id !== null) {
+        $xml = FiscalNfseSdk::nfseTimelineXml($nfseId, $item->response_xml_log_id);
+    }
+}</pre>
+</div>
+<p>
+  <code>nfseTimeline()</code> devolve os passos da nota (recebida, enviada, autorizada, alerta,
+  cancelamento, substituição...) intercalados com as trocas com o provedor, da mais recente para a
+  mais antiga, datas em UTC <code>...Z</code>. Nota inexistente → 404.
+  <code>nfseTimelineXml()</code> baixa o XML do pedido (<code>xml_log_id</code>) ou da resposta
+  (<code>response_xml_log_id</code>). XML de outra nota → 404.
+</p>
+<p>
+  <strong>Ator:</strong> <code>withActor($id, $name)</code> devolve uma <em>cópia</em> do client que
+  manda <code>X-Actor-Id</code> (até 100 caracteres) e <code>X-Actor-Name</code> (até 150, em
+  base64url do UTF-8, sem <code>=</code>) em toda chamada. O Fiscal-nfse grava quem pediu nos passos.
+  Vazio ou <code>null</code> omite o header (a API registra "sistema"). A instância original não
+  muda, então é seguro com o client singleton do Octane.
+</p>
+</article>

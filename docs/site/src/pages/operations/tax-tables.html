@@ -1,0 +1,167 @@
+<article>
+<h1>Tabelas de referência</h1>
+<p class="subtitle">
+  Os dados da lei e do município que o Fiscal-nfse mantém atualizados: Lista Nacional de Serviços,
+  NBS, alíquotas e classificações do IBS/CBS, parâmetros da lei, convênio do município com o
+  Ambiente Nacional e a parametrização municipal do ISS.
+</p>
+
+<h2 id="versions">Versões das tabelas</h2>
+<div class="code"><pre data-lang="php">$result = FiscalNfseSdk::taxReferenceVersions();
+
+$result->datasets[0]->code;        // ibs-cbs-rates
+$result->datasets[0]->version;     // 3
+$result->datasets[0]->changed_at;  // 2026-11-02T10:00:00Z
+$result->versions();               // ['ibs-cbs-rates' => 3, 'nfse-services' => 1, ...]</pre>
+</div>
+<p>
+  Toda alteração numa tabela (importação, sincronização) aumenta a versão. Compare com a versão
+  que você guardou para saber se um cache local ficou velho, sem baixar a tabela.
+</p>
+
+<h2 id="resolve">Resolver um serviço</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Features\TaxReferenceResolve\Dtos\FiscalNfseSdkTaxReferenceResolveDto;
+
+$result = FiscalNfseSdk::taxReferenceResolve(FiscalNfseSdkTaxReferenceResolveDto::from(['items' => [[
+    'key' => '1',                   // volta igual no item da resposta
+    'date' => '2026-11-02',         // vigência
+    'uf_dest' => 'PR',              // UF da incidência do IBS/CBS. EX = exterior
+    'c_mun_dest' => '4106902',      // opcional: alíquota municipal do IBS
+    'c_class_trib' => '000001',     // opcional
+    'c_trib_nac' => '010101',       // opcional: serviço da Lista Nacional
+    'nbs' => '115022000',           // opcional
+]]]));
+
+$result->versions;                                   // versões usadas: grave junto do cálculo
+$item = $result->items[0];
+$item->ibs_cbs?->cbs_rate;                           // 0.9
+$item->ibs_cbs?->ibs_uf_rate;                        // 0.1
+$item->ibs_cbs?->ibs_mun_rate;                       // 0.0
+$item->ibs_cbs?->classification?->cst;               // 000
+$item->nfse_service?->description;                   // "Analise e desenvolvimento de sistemas"
+$item->nfse_service?->requires_construction;         // false: o serviço não pede o grupo de obra
+$item->nfse_correlations;                            // cTribNac x NBS x cClassTrib x cIndOp
+$item->parameters?->iss_rate_limits;                 // ['min' => 2, 'max' => 5]
+$item->parameters?->simples_ibs_cbs_from;            // 2027-01-04
+$item->warnings;                                     // ['NFSE_SERVICE_NOT_FOUND']</pre>
+</div>
+<p>
+  Até 500 itens por chamada, devolvidos na mesma ordem e com a mesma <code>key</code>. Percentuais
+  vêm como <code>float</code> (0.9 = 0,9%). O DTO valida localmente a data
+  <code>AAAA-MM-DD</code>, a UF, o município com 7 dígitos, cClassTrib e cTribNac com 6 e NBS com 9. <code>nfse_correlations</code>, <code>withholding</code> e
+  <code>iss_rate_limits</code> chegam como arrays crus.
+</p>
+
+<div class="callout trap">
+  <span class="ico">⚠</span>
+  <div class="body">
+    <span class="t">Dado ausente não é erro</span>
+    <p>
+      Sem alíquota vigente, cClassTrib ou cTribNac inexistente não viram <code>has_error</code>: o
+      bloco sai <code>null</code> e o motivo vai em <code>warnings</code>. Sempre leia os avisos
+      antes de usar o resultado.
+    </p>
+  </div>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Aviso</th><th>Significado</th></tr></thead>
+<tbody>
+<tr><td><code>IBS_CBS_RATE_NOT_FOUND</code></td><td>Sem alíquota de IBS/CBS vigente para algum ente na data.</td></tr>
+<tr><td><code>IBS_CBS_RATE_SIMULATED</code></td><td>Alguma alíquota é simulada (a lei do ente ainda não saiu). <code>is_simulated = true</code>.</td></tr>
+<tr><td><code>CCLASSTRIB_NOT_FOUND</code></td><td><code>c_class_trib</code> inexistente ou fora de vigência. <code>classification</code> sai <code>null</code>.</td></tr>
+<tr><td><code>NFSE_SERVICE_NOT_FOUND</code></td><td><code>c_trib_nac</code> inexistente ou fora de vigência. <code>nfse_service</code> sai <code>null</code>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="listing">Listar uma tabela</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkTaxReferenceDatasetEnum as Dataset;
+use Puzl\FiscalNfseSdk\Features\TaxReferenceList\Dtos\FiscalNfseSdkTaxReferenceListFilterDto;
+
+$page = FiscalNfseSdk::taxReferenceList(Dataset::NFSE_SERVICES, FiscalNfseSdkTaxReferenceListFilterDto::from([
+    'date' => '2026-11-02',                     // só as linhas vigentes
+    'updated_since' => '2026-10-01T00:00:00Z',  // só as alteradas (UTC)
+    'page' => 1,
+    'per_page' => 100,
+]));
+
+$page->items;           // linhas cruas (array), com as colunas da tabela
+$page->hasNextPage();
+
+FiscalNfseSdk::taxReferenceList('nbs');         // o filtro é opcional, e o dataset aceita string</pre>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Dataset</th><th>Conteúdo</th></tr></thead>
+<tbody>
+<tr><td><code>nfse-services</code></td><td>Lista Nacional de Serviços (<code>c_trib_nac</code>).</td></tr>
+<tr><td><code>nbs</code></td><td>Nomenclatura Brasileira de Serviços.</td></tr>
+<tr><td><code>nfse-ind-ops</code></td><td>Indicador da operação (<code>c_ind_op</code>).</td></tr>
+<tr><td><code>nfse-correlations</code></td><td>Correlação entre cTribNac, NBS, cClassTrib e cIndOp.</td></tr>
+<tr><td><code>ibs-cbs-rates</code></td><td>Alíquotas de CBS e IBS por ente.</td></tr>
+<tr><td><code>ibs-cbs-csts</code> · <code>ibs-cbs-classifications</code></td><td>CST e catálogo de cClassTrib do IBS/CBS.</td></tr>
+<tr><td><code>parameters</code></td><td>Parâmetros da lei com data (reforma, retenções e limites da NFS-e).</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Cada tabela tem colunas próprias, por isso <code>items</code> não é tipado. Sem
+  <code>paginate_type</code>, a paginação é numerada (<code>per_page</code> de 1 a 1.000). Veja
+  <a href="#pagination">Paginação</a>.
+</p>
+
+<h2 id="municipal-agreement">Convênio do município</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkTpAmbEnum;
+use Puzl\FiscalNfseSdk\Features\TaxReferenceMunicipalAgreement\Dtos\FiscalNfseSdkTaxReferenceMunicipalAgreementFindDto;
+
+$result = FiscalNfseSdk::taxReferenceMunicipalAgreement(
+    FiscalNfseSdkTaxReferenceMunicipalAgreementFindDto::make('4106902', FiscalNfseSdkTpAmbEnum::PRODUCTION, $issuerId),
+);
+
+$agreement = $result->agreement;
+$agreement->found;                       // false: município sem convênio
+$agreement->aderente_emissor_nacional;   // true: emitente do regime normal pode emitir pelo Nacional
+$agreement->stale;                       // true: cópia em cache, a consulta falhou agora
+$agreement->available;                   // false: sem cache e sem resposta</pre>
+</div>
+<p>
+  Diz se o município aderiu ao Ambiente Nacional num ambiente. É o que decide se um emitente
+  <strong>não optante</strong> do Simples pode emitir pelo Nacional: só
+  <code>aderente_emissor_nacional = true</code> libera. A consulta usa o certificado do emitente
+  informado ou, sem ele, o primeiro com certificado válido. A API guarda o resultado em cache.
+</p>
+<div class="callout note">
+  <span class="ico">i</span>
+  <div class="body">
+    <span class="t">Falha na consulta não vira erro</span>
+    <p>
+      Se a consulta falhar, volta a última cópia com <code>stale = true</code>. Sem cópia, volta
+      <code>available = false</code>. Nesse caso não leia como "não aderente": a situação é
+      desconhecida.
+    </p>
+  </div>
+</div>
+
+<h2 id="municipal-parameter">Parametrização municipal do serviço</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Features\TaxReferenceMunicipalParameter\Dtos\FiscalNfseSdkTaxReferenceMunicipalParameterFindDto;
+
+$result = FiscalNfseSdk::taxReferenceMunicipalParameter(
+    FiscalNfseSdkTaxReferenceMunicipalParameterFindDto::make('4106902', '010101', '2026-11-02', $issuerId),
+);
+
+$param = $result->parameter;
+$param->agreement;      // active | inactive | unknown
+$param->rate;           // 5.0: alíquota do ISS
+$param->administered;   // true: o município parametrizou o serviço
+$param->benefits;       // benefícios municipais (array cru)</pre>
+</div>
+<p>
+  A parametrização do município para um serviço (<code>c_trib_nac</code>) numa competência
+  (<code>AAAA-MM-DD</code>, a API usa o mês). Serve para conferir a alíquota do ISS e os
+  benefícios antes de emitir. Quando o município não parametrizou, a alíquota vai na nota em
+  <code>p_aliq</code>. A regra de falha é a mesma do convênio: cópia em cache
+  (<code>stale</code>) ou <code>available = false</code> com <code>agreement = unknown</code>.
+</p>
+</article>

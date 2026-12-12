@@ -1,0 +1,154 @@
+<article>
+<h1>Recebendo webhooks</h1>
+<p class="subtitle">
+  O Fiscal-nfse avisa o seu sistema por <code>POST</code> assinado (padrão Standard Webhooks). O SDK
+  confere a assinatura, o horário e o <code>id</code>, e devolve o evento já tipado.
+</p>
+
+<h2 id="configure">Configurar</h2>
+<p>
+  O endereço e o segredo ficam no <strong>Fiscal-nfse</strong> (<code>NFSE_WEBHOOK_URL</code> e
+  <code>NFSE_WEBHOOK_SECRET</code> no <code>.env</code> dele). O webhook é único, sem rota de
+  cadastro. No seu sistema, o mesmo segredo vai em <code>FISCAL_NFSE_WEBHOOK_SECRET</code>.
+  Valide a ponta com <a href="#managing-webhooks">webhookEventTest()</a>.
+</p>
+
+<h2 id="verify">Verificar e despachar</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkWebhookEventTypeEnum as Type;
+use Puzl\FiscalNfseSdk\Features\WebhookEventVerify\Dtos\FiscalNfseSdkWebhookEventVerifyDto;
+use Puzl\FiscalNfseSdk\Laravel\FiscalNfseSdk;
+
+public function __invoke(Request $request): Response
+{
+    $event = FiscalNfseSdk::webhookEventVerify(
+        FiscalNfseSdkWebhookEventVerifyDto::fromHeaders($request->getContent(), $request->headers->all()),
+    );
+
+    if ($event->has_error) {
+        Log::warning('Webhook de NFS-e recusado', ['motivo' => $event->error_message]);
+
+        return response('', 401);
+    }
+
+    // At-least-once: o mesmo aviso pode chegar de novo.
+    if (! Cache::add('nfse-webhook:'.$event->id, 1, now()->addDays(3))) {
+        return response('', 204);
+    }
+
+    match ($event->typeEnum()) {
+        Type::NFSE_AUTHORIZED => $this->autorizada($event->nfse()),
+        Type::NFSE_REJECTED => $this->rejeitada($event->nfse()),
+        Type::NFSE_CANCELED => $this->cancelada($event->nfse()),
+        Type::NFSE_SUBSTITUTED => $this->substituida($event->nfse()),
+        Type::NFSE_ATTENTION_REQUIRED => $this->chamarAlguem($event->nfse()->attention),
+        Type::CERTIFICATE_EXPIRING => $this->avisarCertificado($event->certificate()),
+        Type::PROVIDER_ISSUER_BLOCKED => $this->revisarSync($event->providerIssuerBlocked()),
+        default => null, // tipo novo: responda 2xx e ignore
+    };
+
+    return response('', 204);
+}</pre>
+</div>
+<div class="callout trap">
+  <span class="ico">⚠</span>
+  <div class="body">
+    <span class="t">Use o corpo bruto</span>
+    <p>
+      A assinatura é calculada sobre os bytes enviados. <code>json_encode($request->all())</code>
+      muda espaços, ordem e escapes e derruba a verificação. Passe sempre
+      <code>$request->getContent()</code>. Em Laravel, exclua a rota do CSRF
+      (<code>VerifyCsrfToken::$except</code>).
+    </p>
+  </div>
+</div>
+
+<h2 id="how-it-verifies">O que é verificado</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Etapa</th><th>Detalhe</th></tr></thead>
+<tbody>
+<tr><td>Headers</td><td><code>webhook-id</code>, <code>webhook-timestamp</code> e <code>webhook-signature</code> presentes (qualquer caixa, valor ou lista).</td></tr>
+<tr><td>Horário</td><td><code>webhook-timestamp</code> dentro de <code>FISCAL_NFSE_WEBHOOK_TOLERANCE</code> (300 s) do relógio local. Protege contra replay.</td></tr>
+<tr><td>Assinatura</td><td><code>v1,</code> + base64(HMAC-SHA256(chave, <code>{id}.{timestamp}.{corpo}</code>)), com a chave = segredo sem <code>whsec_</code>, decodificado. Várias assinaturas separadas por espaço (rotação de segredo): basta uma conferir. Comparação em tempo constante.</td></tr>
+<tr><td>Corpo</td><td>JSON com <code>id</code> igual ao <code>webhook-id</code> e um <code>type</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  O motivo da recusa fica em <code>error_message</code> (para log). O código é sempre
+  <code>WEBHOOK_INVALID</code>. Segredo ausente ou malformado lança
+  <code>FiscalNfseSdkConfigurationException</code>, porque o erro é seu e não do remetente.
+</p>
+
+<h2 id="data">O evento tipado</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Tipo</th><th>Acessor</th><th>Quando</th></tr></thead>
+<tbody>
+<tr><td><code>nfse.authorized</code> · <code>nfse.rejected</code></td><td><code>nfse()</code></td><td>Desfecho da emissão. A rejeição pode vir do provedor ou da checagem antes do envio.</td></tr>
+<tr><td><code>nfse.discarded</code></td><td><code>nfse()</code></td><td>Nota descartada com <code>nfseDiscard()</code>. O número da DPS fica sem uso.</td></tr>
+<tr><td><code>nfse.canceled</code> · <code>nfse.cancellation_rejected</code></td><td><code>nfse()</code></td><td>Desfecho do cancelamento (o seu ou um cancelamento por ofício do município).</td></tr>
+<tr><td><code>nfse.substituted</code></td><td><code>nfse()</code></td><td>A nota original foi substituída. Chega quando o Ambiente Nacional registra o evento 105102.</td></tr>
+<tr><td><code>nfse.blocked</code> · <code>nfse.unblocked</code></td><td><code>nfse()</code></td><td>Bloqueio e desbloqueio por ofício do município. No desbloqueio a nota volta a <code>AUTHORIZED</code>.</td></tr>
+<tr><td><code>nfse.attention_required</code></td><td><code>nfse()</code> (<code>->attention</code>)</td><td>Situação que a API não resolve sozinha e precisa de uma pessoa. <code>attention</code> traz <code>reason</code> e <code>message</code>.</td></tr>
+<tr><td><code>certificate.expiring</code> · <code>certificate.expired</code></td><td><code>certificate()</code></td><td>A 30, 15, 7 e 1 dia do vencimento. Depois, vencido.</td></tr>
+<tr><td><code>provider.circuit_opened</code> · <code>provider.circuit_closed</code></td><td><code>providerCircuit()</code></td><td>O provedor caiu ou voltou num ambiente.</td></tr>
+<tr><td><code>provider.issuer_blocked</code></td><td><code>providerIssuerBlocked()</code></td><td>O provedor respondeu 429 e o emitente ficou sem chamadas até <code>blocked_until</code>.</td></tr>
+<tr><td><code>webhook.test</code></td><td><code>$event->data['message']</code></td><td>Seu <code>webhookEventTest()</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Os acessores devolvem <code>null</code> quando o tipo não é o deles. O <code>nfse()</code> é o
+  mesmo objeto de <code>nfseFind()</code>. Os campos do envelope são <code>id</code>,
+  <code>type</code>, <code>created_at</code> (momento do fato, UTC
+  <code>AAAA-MM-DDThh:mm:ssZ</code>), <code>tp_amb</code> e <code>data</code> (array cru, se preferir).
+</p>
+
+<h3 id="certificate-data">certificate.*</h3>
+<div class="code"><pre data-lang="php">$cert = $event->certificate();
+
+$cert->issuer_id;        // public_id do emitente
+$cert->cnpj_cpf;
+$cert->subject;
+$cert->issuer;           // autoridade certificadora
+$cert->valid_until;      // UTC
+$cert->threshold_days;   // 30, 15, 7, 1 (0 = vencido)
+$cert->days_remaining;   // 0 ou menos quando já venceu
+$cert->statusEnum();     // ACTIVE | REPLACED</pre>
+</div>
+<p>
+  Também vêm <code>certificate_type</code>, <code>serial_number</code>,
+  <code>thumbprint_sha1</code> e <code>valid_from</code>. Troque o certificado com
+  <a href="#issuers">issuerCertificateUpsert()</a>.
+</p>
+
+<h3 id="provider-data">provider.*</h3>
+<div class="code"><pre data-lang="php">$circuit = $event->providerCircuit();     // provider.circuit_opened / circuit_closed
+$circuit->providerEnum();                 // NACIONAL...
+$circuit->tpAmbEnum();
+$circuit->circuitStatusEnum();            // OPEN | CLOSED
+$circuit->opened_at;                      // só em circuit_opened
+$circuit->last_result_status;             // ex.: NO_RESPONSE
+$circuit->last_http_status;
+
+$blocked = $event->providerIssuerBlocked(); // provider.issuer_blocked
+$blocked->issuer_id;
+$blocked->cnpj_cpf;
+$blocked->http_status;                      // sempre 429
+$blocked->blocked_until;                    // UTC</pre>
+</div>
+<p>
+  Com o disjuntor aberto, as notas daquele provedor esperam e a API volta a enviar sozinha quando
+  ele fecha. Não é preciso reenviar nada. Já o bloqueio por 429 costuma vir de chamadas demais
+  ao provedor. Revise o que chama <code>nfseSync()</code> em laço. Enquanto durar, as operações
+  do emitente voltam 503 <code>FNS-6001</code>.
+</p>
+
+<h2 id="guarantees">At-least-once e sem ordem</h2>
+<ul>
+  <li><strong>Repetidos:</strong> o mesmo aviso pode chegar mais de uma vez (reentrega após timeout, <code>webhookEventRedeliver()</code>). Descarte pelo <code>$event->id</code> (= <code>webhook-id</code>, igual em toda reentrega), como no exemplo.</li>
+  <li><strong>Fora de ordem:</strong> <code>nfse.canceled</code> pode chegar antes de <code>nfse.authorized</code> numa reentrega. Ordene por <code>created_at</code> ou, na dúvida, consulte <code>nfseFind()</code>. O GET é sempre a fonte da verdade.</li>
+  <li><strong>Responda rápido:</strong> o timeout da API é de 10 s e redirecionamentos não são seguidos. Resposta fora de 2xx dispara reentrega com recuo (~72 h em 16 tentativas). Faça o trabalho pesado em fila.</li>
+</ul>
+</article>

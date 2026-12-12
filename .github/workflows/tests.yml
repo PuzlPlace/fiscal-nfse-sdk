@@ -1,0 +1,154 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - master
+      - production
+  pull_request:
+    branches:
+      - master
+      - production
+  workflow_dispatch:
+
+# Só leitura por padrão; o job de release pede escrita para si.
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    name: PHP ${{ matrix.php }} · Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # PHP ^8.1 do pacote × majors do illuminate suportados (10→8.1, 11/12→8.2).
+      matrix:
+        php: ['8.1', '8.2', '8.3', '8.4']
+        laravel: ['10', '11', '12']
+        exclude:
+          - { php: '8.1', laravel: '11' }
+          - { php: '8.1', laravel: '12' }
+
+    # puzl/pzdto e puzl/pzrequest vêm de repositórios VCS públicos. Sem token o Composer bate
+    # no limite anônimo da API do GitHub. O GITHUB_TOKEN do próprio job basta: nenhum secret
+    # precisa ser configurado à mão.
+    env:
+      COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, json, openssl
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ runner.os }}-php${{ matrix.php }}-laravel${{ matrix.laravel }}-${{ hashFiles('**/composer.json') }}
+          restore-keys: |
+            composer-${{ runner.os }}-php${{ matrix.php }}-laravel${{ matrix.laravel }}-
+            composer-${{ runner.os }}-
+
+      - name: Validate composer.json
+        run: composer validate --no-check-lock --no-check-publish
+
+      - name: Pin Laravel major
+        run: |
+          composer require --no-update "illuminate/support:^${{ matrix.laravel }}.0"
+          composer require --dev --no-update "illuminate/config:^${{ matrix.laravel }}.0" "illuminate/container:^${{ matrix.laravel }}.0"
+
+      # Laravel 10 (EOL) only resolves with Carbon 2, which has security advisories that
+      # Composer blocks by default. The SDK does not use Carbon: allow it in CI only.
+      - name: Allow advisories on Laravel 10
+        if: matrix.laravel == '10'
+        run: composer config audit.block-insecure false
+
+      - name: Install dependencies
+        run: composer update --no-interaction --prefer-dist --no-progress
+
+      # A suíte Integration (contra uma API real) fica de fora de propósito.
+      # --fail-on-skipped: um teste que passe a se pular sozinho sairia como verde.
+      - name: Run tests
+        run: vendor/bin/phpunit -c phpunit.xml.dist --testsuite Unit,Features --fail-on-skipped
+
+  # O espelho do contrato (enums e DTOs gerados) precisa bater com o snapshot versionado,
+  # e a documentação precisa montar sem erro.
+  generated:
+    name: Espelho gerado e documentação
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 tools/sync/generate.py --check
+      - run: python3 docs/site/src/build.py --check
+
+  # Check único para o ruleset dos branches (required_status_checks: php-tests).
+  php-tests:
+    name: php-tests
+    needs: [phpunit, generated]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.phpunit.result }}" = "success" && test "${{ needs.generated.result }}" = "success"
+
+  # Entrega em production com CI verde vira versão sozinha. A versão nunca é
+  # escrita à mão: nem no commit, nem no composer.json — sai da última tag.
+  release:
+    name: Release
+    needs: php-tests
+    if: github.ref == 'refs/heads/production' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    # Serializa pushes seguidos; dois jobs simultâneos calculariam a mesma tag.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: bump
+        name: Compute next tag
+        run: |
+          last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$last" ]; then
+            next="v1.0.0"
+          else
+            IFS=. read -r maj min pat <<< "${last#v}"
+            next="v$maj.$min.$((pat + 1))"
+          fi
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+
+      # Commit que já tem tag (ex.: re-push da mesma production) não gera versão nova.
+      - id: tagged
+        name: Skip if commit already tagged
+        run: |
+          if [ -n "$(git tag --points-at "$GITHUB_SHA" -l 'v[0-9]*.[0-9]*.[0-9]*')" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Sempre patch. Para subir minor/major, criar a tag na mão uma vez
+      # (git tag v1.1.0 && git push origin v1.1.0) — o cálculo segue dela.
+      - name: Create tag and release
+        if: steps.tagged.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.bump.outputs.tag }}" \
+            --target "$GITHUB_SHA" \
+            --title "${{ steps.bump.outputs.tag }}" \
+            --generate-notes

@@ -1,0 +1,124 @@
+<article>
+<h1>Resultados e erros</h1>
+<p class="subtitle">
+  Toda operação devolve um DTO de resultado. O SDK não lança exceção por falha da API ou da
+  rede: você olha <code>has_error</code> e decide.
+</p>
+
+<h2 id="anatomy">Anatomia do resultado</h2>
+<p>Todo retorno estende <code>FiscalNfseSdkResultDto</code>:</p>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>bool $has_error</code></td><td><code>true</code> em qualquer falha: API, rede ou validação local.</td></tr>
+<tr><td><code>string $error_code</code></td><td><code>FNS-3001</code>, <code>NOT_FOUND</code>, <code>CONNECTION_FAILED</code>... Vazio no sucesso.</td></tr>
+<tr><td><code>string $error_message</code></td><td>Mensagem da API (em português), para log e tela.</td></tr>
+<tr><td><code>array $errors</code></td><td>Erros por campo, em notação de ponto: <code>['nfse_parties.0.cep' => ['...']]</code>.</td></tr>
+<tr><td><code>int $http_status</code></td><td>Status da resposta (200, 202, 409...).</td></tr>
+<tr><td><code>string $message</code></td><td>Mensagem de sucesso da API (ex.: "NFS-e recebida e enfileirada para emissão.").</td></tr>
+</tbody>
+</table>
+</div>
+<p>E o dado da operação numa propriedade própria, <code>null</code> quando há erro:</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Retorno</th><th>Dado</th><th>Operações</th></tr></thead>
+<tbody>
+<tr><td><code>FiscalNfseSdkNfseResultDto</code></td><td><code>$nfse</code></td><td>nfseCreate, nfseFind, nfseSync, nfseSubstitute (a <strong>nova</strong> nota), nfseDiscard</td></tr>
+<tr><td><code>FiscalNfseSdkNfseEventResultDto</code></td><td><code>$event</code></td><td>nfseCancel (o evento de cancelamento, não a nota)</td></tr>
+<tr><td><code>FiscalNfseSdkIssuerResultDto</code></td><td><code>$issuer</code></td><td>issuerUpsert, issuerFind (+ <code>wasCreated()</code>)</td></tr>
+<tr><td><code>FiscalNfseSdkIssuerCertificateResultDto</code></td><td><code>$certificate</code></td><td>issuerCertificateUpsert, issuerCertificateFind (+ <code>wasCreated()</code>)</td></tr>
+<tr><td><code>FiscalNfseSdkTaxReferenceVersionsResultDto</code></td><td><code>$datasets</code> (+ <code>versions()</code>)</td><td>taxReferenceVersions</td></tr>
+<tr><td><code>FiscalNfseSdkTaxReferenceResolveResultDto</code></td><td><code>$versions</code>, <code>$items</code></td><td>taxReferenceResolve</td></tr>
+<tr><td><code>FiscalNfseSdkTaxReferenceMunicipalAgreementResultDto</code></td><td><code>$agreement</code></td><td>taxReferenceMunicipalAgreement</td></tr>
+<tr><td><code>FiscalNfseSdkTaxReferenceMunicipalParameterResultDto</code></td><td><code>$parameter</code></td><td>taxReferenceMunicipalParameter</td></tr>
+<tr><td><code>*PageResultDto</code></td><td><code>$items</code> + paginação</td><td>issuerList, nfseList, webhookEventList, taxReferenceList</td></tr>
+<tr><td><code>FiscalNfseSdkNfseEventListResultDto</code></td><td><code>$items</code></td><td>nfseEventList</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTimelineResultDto</code></td><td><code>$items</code></td><td>nfseTimeline</td></tr>
+<tr><td><code>FiscalNfseSdkWebhookTestResultDto</code></td><td><code>$test</code></td><td>webhookEventTest</td></tr>
+<tr><td><code>FiscalNfseSdkWebhookEventResultDto</code></td><td><code>$event</code></td><td>webhookEventRedeliver</td></tr>
+<tr><td><code>FiscalNfseSdkFileResultDto</code></td><td><code>$content</code>, <code>$content_type</code>, <code>$filename</code></td><td>nfseXml, nfseDanfse, nfsePreview, nfseEventXml, nfseTimelineXml</td></tr>
+<tr><td><code>FiscalNfseSdkResultDto</code></td><td>—</td><td>issuerDelete (204)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="helpers">Atalhos</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>isSuccess(): bool</code></td><td>O contrário de <code>has_error</code>.</td></tr>
+<tr><td><code>isAccepted(): bool</code></td><td>Aceito para processamento em segundo plano: 201 na emissão e na substituição, 202 no sync e no cancelamento.</td></tr>
+<tr><td><code>getErrorCode(): ?FiscalNfseSdkErrorCodeEnum</code></td><td>O código como enum. <code>Null</code> sem erro ou para um código que esta versão não conhece.</td></tr>
+<tr><td><code>isValidationError(): bool</code></td><td>422.</td></tr>
+<tr><td><code>isNotFound(): bool</code></td><td>404.</td></tr>
+<tr><td><code>isRateLimited(): bool</code></td><td>429.</td></tr>
+<tr><td><code>isServiceUnavailable(): bool</code></td><td>5xx ou falha de rede.</td></tr>
+<tr><td><code>isRetryable(): bool</code></td><td>Repetir a mesma chamada daqui a pouco tende a funcionar.</td></tr>
+<tr><td><code>firstFieldError(): ?string</code></td><td>A primeira mensagem de <code>errors</code>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkErrorCodeEnum as Code;
+
+$result = FiscalNfseSdk::nfseCreate($dto);
+
+if ($result->has_error) {
+    match ($result->getErrorCode()) {
+        Code::VALIDATION_ERROR => $this->mostrarErros($result->errors),
+        Code::ISSUER_NOT_READY, Code::CERTIFICATE_EXPIRED => $this->avisarFinanceiro($result->error_message),
+        Code::REFERENCE_IN_PROGRESS => $this->tentarDeNovoEmInstantes(),
+        default => $result->isRetryable()
+            ? $this->tentarDeNovoEmInstantes()
+            : throw new RuntimeException($result->error_code.' '.$result->error_message),
+    };
+}</pre>
+</div>
+
+<h2 id="rejection-is-not-an-error">Rejeição do provedor não é erro HTTP</h2>
+<p>
+  Uma nota rejeitada é uma chamada <strong>bem-sucedida</strong> cuja nota está
+  <code>REJECTED</code>. O motivo fica na própria nota:
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Onde</th><th>Quando</th></tr></thead>
+<tbody>
+<tr><td><code>$nfse->provider_result->code</code> / <code>message</code></td><td>O provedor rejeitou (ex.: o código <code>E0015</code> do Ambiente Nacional). O <code>advice</code> diz o que fazer: <code>fix_input</code> é corrigir e reenviar com a mesma <code>reference</code>.</td></tr>
+<tr><td><code>$nfse->last_error</code></td><td>O resumo do último erro. Quando a nota nem chegou ao provedor, é o motivo da recusa na montagem da DPS.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="output-enums">Enums na saída</h2>
+<p>
+  Nos DTOs de resposta, campos de enum são <strong>string</strong> — o valor cru da API — e cada
+  um tem um método <code>*Enum()</code>:
+</p>
+<div class="code"><pre data-lang="php">$nfse->status;          // "AUTHORIZED"
+$nfse->statusEnum();    // FiscalNfseSdkNfseStatusEnum::AUTHORIZED
+$nfse->statusEnum()?->label(); // "Autorizada"
+$nfse->providerEnum();  // FiscalNfseSdkNfseProviderEnum::NACIONAL</pre>
+</div>
+<div class="callout note">
+  <span class="ico">i</span>
+  <div class="body">
+    <span class="t">Por que não o enum direto?</span>
+    <p>
+      Se a API ganhar um estado novo, um DTO tipado com o enum quebraria o parsing da resposta
+      inteira num projeto com o SDK antigo. Como string, a resposta chega. Só o
+      <code>statusEnum()</code> devolve <code>null</code> para o valor desconhecido.
+    </p>
+  </div>
+</div>
+
+<h2 id="exceptions">A única exceção</h2>
+<p>
+  <code>FiscalNfseSdkConfigurationException</code> (filha de <code>FiscalNfseSdkException</code>, que
+  estende <code>\Exception</code>): URL ou token ausentes, ou o segredo de webhook ausente na
+  verificação. É erro de integração, não de execução. Aparece no primeiro uso, em
+  desenvolvimento. Os <code>from()</code> dos DTOs de entrada lançam
+  <code>PzDtoValidationException</code> do PzDto (ver <a href="#input-dtos">Montando os DTOs</a>).
+</p>
+</article>

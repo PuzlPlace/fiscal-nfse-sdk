@@ -1,0 +1,1203 @@
+{
+    "issuer_id": [
+        "required",
+        "string",
+        "size:26",
+        "regex:/^[0-9A-HJKMNP-TV-Z]{26}$/"
+    ],
+    "reference": [
+        "required",
+        "string",
+        "max:64",
+        "regex:/^[A-Za-z0-9._:\\/-]{1,64}$/"
+    ],
+    "external_id": [
+        "nullable",
+        "string",
+        "max:64"
+    ],
+    "tp_amb": [
+        "required",
+        {
+            "enum": "App\\Shared\\Enums\\TpAmbEnum",
+            "except": []
+        }
+    ],
+    "serie": [
+        "required",
+        "integer",
+        "min:1",
+        "max:99999"
+    ],
+    "n_dps": [
+        "nullable",
+        "integer",
+        "min:1",
+        "max:999999999999999"
+    ],
+    "d_compet": [
+        "required",
+        "string",
+        "date_format:Y-m-d"
+    ],
+    "fin_nfse": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseFinNfseEnum",
+            "except": []
+        },
+        "not_in:1,2"
+    ],
+    "tp_nfse_debito": [
+        "prohibited"
+    ],
+    "tp_nfse_credito": [
+        "prohibited"
+    ],
+    "reg_ap_ibs_cbs_sn": [
+        "prohibited"
+    ],
+    "ind_dest": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndDestEnum",
+            "except": []
+        }
+    ],
+    "c_loc_prestacao": [
+        "nullable",
+        "string",
+        "size:7"
+    ],
+    "c_pais_prestacao": [
+        "nullable",
+        "string",
+        "size:2"
+    ],
+    "c_trib_nac": [
+        "required",
+        "string",
+        "size:6",
+        "regex:/^[0-9]{6}$/"
+    ],
+    "c_trib_mun": [
+        "nullable",
+        "string",
+        "size:3"
+    ],
+    "c_nbs": [
+        "nullable",
+        "string",
+        "size:9"
+    ],
+    "c_atv_sn": [
+        "prohibited"
+    ],
+    "c_int_contrib": [
+        "nullable",
+        "string",
+        "max:20"
+    ],
+    "x_desc_serv": [
+        "required",
+        "string",
+        "max:2000"
+    ],
+    "id_doc_tec": [
+        "nullable",
+        "string",
+        "max:40"
+    ],
+    "doc_ref": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "x_ped": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "x_inf_comp": [
+        "nullable",
+        "string",
+        "max:2000"
+    ],
+    "v_receb": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_serv": [
+        "required",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_desc_incond": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_desc_cond": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "p_ajuste_bc_issqn": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "v_ajuste_bc_issqn": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_ajuste_bc_ibs_cbs_com_ext": [
+        "nullable",
+        "string",
+        "regex:/^-?\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "trib_issqn": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTribIssqnEnum",
+            "except": []
+        }
+    ],
+    "c_pais_result": [
+        "nullable",
+        "string",
+        "size:2"
+    ],
+    "tp_imunidade": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpImunidadeEnum",
+            "except": []
+        }
+    ],
+    "exig_susp_tp_susp": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpSuspEnum",
+            "except": []
+        }
+    ],
+    "exig_susp_n_processo": [
+        "nullable",
+        "string",
+        "size:30"
+    ],
+    "bm_n_bm": [
+        "nullable",
+        "string",
+        "size:14"
+    ],
+    "bm_v_red_bc_bm": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "bm_p_red_bc_bm": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "tp_ret_issqn": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpRetIssqnEnum",
+            "except": []
+        }
+    ],
+    "p_aliq": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "pis_cofins_cst": [
+        "nullable",
+        "string",
+        "size:2"
+    ],
+    "v_bc_pis_cofins": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "p_aliq_pis": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "p_aliq_cofins": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "v_pis": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_cofins": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "tp_ret_pis_cofins": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpRetPisCofinsEnum",
+            "except": []
+        }
+    ],
+    "v_ret_cp": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_ret_irrf": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_ret_csll": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "tot_trib_mode": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTotTribModeEnum",
+            "except": []
+        }
+    ],
+    "v_tot_trib_fed": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_tot_trib_est": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "v_tot_trib_mun": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "p_tot_trib_fed": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "p_tot_trib_est": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "p_tot_trib_mun": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "p_tot_trib_sn": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_foreign_trade": [
+        "nullable",
+        "array"
+    ],
+    "nfse_foreign_trade.md_prestacao": [
+        "required_with:nfse_foreign_trade",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMdPrestacaoEnum",
+            "except": []
+        }
+    ],
+    "nfse_foreign_trade.vinc_prest": [
+        "required_with:nfse_foreign_trade",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseVincPrestEnum",
+            "except": []
+        }
+    ],
+    "nfse_foreign_trade.tp_moeda": [
+        "required_with:nfse_foreign_trade",
+        "string",
+        "size:3"
+    ],
+    "nfse_foreign_trade.n_fatura": [
+        "nullable",
+        "string",
+        "max:20"
+    ],
+    "nfse_foreign_trade.v_fatura": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_foreign_trade.mec_af_comex_p": [
+        "required_with:nfse_foreign_trade",
+        "string",
+        "size:2"
+    ],
+    "nfse_foreign_trade.mec_af_comex_t": [
+        "required_with:nfse_foreign_trade",
+        "string",
+        "size:2"
+    ],
+    "nfse_foreign_trade.mov_temp_bens": [
+        "required_with:nfse_foreign_trade",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMovTempBensEnum",
+            "except": []
+        }
+    ],
+    "nfse_foreign_trade.n_duimp": [
+        "nullable",
+        "string",
+        "max:15"
+    ],
+    "nfse_foreign_trade.n_due": [
+        "nullable",
+        "string",
+        "max:14"
+    ],
+    "nfse_foreign_trade.mdic": [
+        "required_with:nfse_foreign_trade",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMdicEnum",
+            "except": []
+        }
+    ],
+    "nfse_foreign_trade.n_cont_cambio": [
+        "nullable",
+        "string",
+        "max:20"
+    ],
+    "nfse_construction": [
+        "nullable",
+        "array"
+    ],
+    "nfse_construction.cep": [
+        "nullable",
+        "string",
+        "size:8",
+        "regex:/^[0-9]{8}$/"
+    ],
+    "nfse_construction.c_end_post": [
+        "nullable",
+        "string",
+        "max:11"
+    ],
+    "nfse_construction.x_cidade": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_construction.x_est_prov_reg": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_construction.x_lgr": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_construction.nro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_construction.x_cpl": [
+        "nullable",
+        "string",
+        "max:156"
+    ],
+    "nfse_construction.x_bairro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_construction.insc_imob_fisc": [
+        "nullable",
+        "string",
+        "max:30"
+    ],
+    "nfse_construction.c_obra": [
+        "nullable",
+        "string",
+        "max:30"
+    ],
+    "nfse_construction.c_cib": [
+        "nullable",
+        "string",
+        "size:8"
+    ],
+    "nfse_event_activity": [
+        "nullable",
+        "array"
+    ],
+    "nfse_event_activity.cep": [
+        "nullable",
+        "string",
+        "size:8",
+        "regex:/^[0-9]{8}$/"
+    ],
+    "nfse_event_activity.c_end_post": [
+        "nullable",
+        "string",
+        "max:11"
+    ],
+    "nfse_event_activity.x_cidade": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_event_activity.x_est_prov_reg": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_event_activity.x_lgr": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_event_activity.nro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_event_activity.x_cpl": [
+        "nullable",
+        "string",
+        "max:156"
+    ],
+    "nfse_event_activity.x_bairro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_event_activity.x_nome": [
+        "required_with:nfse_event_activity",
+        "string",
+        "max:255"
+    ],
+    "nfse_event_activity.dt_ini": [
+        "required_with:nfse_event_activity",
+        "string",
+        "date_format:Y-m-d"
+    ],
+    "nfse_event_activity.dt_fim": [
+        "required_with:nfse_event_activity",
+        "string",
+        "date_format:Y-m-d"
+    ],
+    "nfse_event_activity.c_mun": [
+        "nullable",
+        "string",
+        "size:7",
+        "regex:/^[0-9]{7}$/"
+    ],
+    "nfse_event_activity.id_atv_evt": [
+        "nullable",
+        "string",
+        "max:30"
+    ],
+    "nfse_ibs_cbs": [
+        "nullable",
+        "array"
+    ],
+    "nfse_ibs_cbs.ind_final": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndFinalEnum",
+            "except": []
+        }
+    ],
+    "nfse_ibs_cbs.c_ind_op": [
+        "nullable",
+        "string",
+        "size:6"
+    ],
+    "nfse_ibs_cbs.ind_zfmalc": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndZfmalcEnum",
+            "except": []
+        }
+    ],
+    "nfse_ibs_cbs.tp_oper": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpOperEnum",
+            "except": []
+        }
+    ],
+    "nfse_ibs_cbs.tp_ente_gov": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEnteGovEnum",
+            "except": []
+        }
+    ],
+    "nfse_ibs_cbs.ind_doacao": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndDoacaoEnum",
+            "except": []
+        }
+    ],
+    "nfse_ibs_cbs.cst": [
+        "required_with:nfse_ibs_cbs",
+        "string",
+        "size:3",
+        "regex:/^[0-9]{3}$/"
+    ],
+    "nfse_ibs_cbs.c_class_trib": [
+        "required_with:nfse_ibs_cbs",
+        "string",
+        "size:6",
+        "regex:/^[0-9]{6}$/"
+    ],
+    "nfse_ibs_cbs.c_cred_pres": [
+        "nullable",
+        "string",
+        "size:2"
+    ],
+    "nfse_ibs_cbs.cst_reg": [
+        "nullable",
+        "string",
+        "size:3"
+    ],
+    "nfse_ibs_cbs.c_class_trib_reg": [
+        "nullable",
+        "string",
+        "size:6"
+    ],
+    "nfse_ibs_cbs.p_dif_uf": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.p_dif_mun": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.p_dif_cbs": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.ajuste_v_ibs": [
+        "prohibited"
+    ],
+    "nfse_ibs_cbs.ajuste_v_cbs": [
+        "prohibited"
+    ],
+    "nfse_ibs_cbs.estorno_v_ibs": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.estorno_v_cbs": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.imovel_c_mun": [
+        "nullable",
+        "string",
+        "size:7"
+    ],
+    "nfse_ibs_cbs.loc_p_copropriedade": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.loc_v_tot_oper": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.loc_v_desc_incond_tot": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.loc_v_desc_cond_tot": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_ibs_cbs.loc_d_venc_orig": [
+        "nullable",
+        "string",
+        "date_format:Y-m-d"
+    ],
+    "nfse_ibs_cbs.cond_d_venc_orig": [
+        "required_with:nfse_condominium_charges,nfse_condominium_discounts",
+        "nullable",
+        "string",
+        "date_format:Y-m-d"
+    ],
+    "nfse_items": [
+        "nullable",
+        "array",
+        "max:1000"
+    ],
+    "nfse_items.*.description": [
+        "required",
+        "string",
+        "max:2000"
+    ],
+    "nfse_items.*.quantity": [
+        "required",
+        "string",
+        "regex:/^\\d{1,11}(\\.\\d{1,4})?$/"
+    ],
+    "nfse_items.*.unit_price": [
+        "required",
+        "string",
+        "regex:/^\\d{1,11}(\\.\\d{1,4})?$/"
+    ],
+    "nfse_items.*.v_desc_incond": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_items.*.v_desc_cond": [
+        "nullable",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_parties": [
+        "nullable",
+        "array",
+        "max:3"
+    ],
+    "nfse_parties.*.role": [
+        "required",
+        "distinct",
+        "in:\"TAKER\",\"INTERMEDIARY\",\"RECIPIENT\""
+    ],
+    "nfse_parties.*.cnpj": [
+        "nullable",
+        "string",
+        "size:14",
+        "regex:/^[0-9A-Z]{12}[0-9]{2}$/u"
+    ],
+    "nfse_parties.*.cpf": [
+        "nullable",
+        "string",
+        "size:11",
+        "regex:/^[0-9]{11}$/"
+    ],
+    "nfse_parties.*.nif": [
+        "nullable",
+        "string",
+        "max:40"
+    ],
+    "nfse_parties.*.c_nao_nif": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCNaoNifEnum",
+            "except": []
+        }
+    ],
+    "nfse_parties.*.caepf": [
+        "nullable",
+        "string",
+        "size:14"
+    ],
+    "nfse_parties.*.im": [
+        "nullable",
+        "string",
+        "max:15"
+    ],
+    "nfse_parties.*.x_nome": [
+        "nullable",
+        "string",
+        "max:300"
+    ],
+    "nfse_parties.*.c_mun": [
+        "nullable",
+        "string",
+        "size:7",
+        "regex:/^[0-9]{7}$/"
+    ],
+    "nfse_parties.*.cep": [
+        "nullable",
+        "string",
+        "size:8",
+        "regex:/^[0-9]{8}$/"
+    ],
+    "nfse_parties.*.c_pais": [
+        "nullable",
+        "string",
+        "size:2"
+    ],
+    "nfse_parties.*.c_end_post": [
+        "nullable",
+        "string",
+        "max:11"
+    ],
+    "nfse_parties.*.x_cidade": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_parties.*.x_est_prov_reg": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_parties.*.x_lgr": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_parties.*.nro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_parties.*.x_cpl": [
+        "nullable",
+        "string",
+        "max:156"
+    ],
+    "nfse_parties.*.x_bairro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_parties.*.fone": [
+        "nullable",
+        "string",
+        "max:20",
+        "regex:/^[0-9]{6,20}$/"
+    ],
+    "nfse_parties.*.email": [
+        "nullable",
+        "string",
+        "email",
+        "max:80"
+    ],
+    "nfse_order_items": [
+        "nullable",
+        "array",
+        "max:99"
+    ],
+    "nfse_order_items.*.x_item_ped": [
+        "required",
+        "string",
+        "max:60"
+    ],
+    "nfse_bc_adjustment_documents": [
+        "nullable",
+        "array",
+        "max:1000"
+    ],
+    "nfse_bc_adjustment_documents.*.tp_ajuste_bc": [
+        "required",
+        "integer",
+        "min:0",
+        "max:255"
+    ],
+    "nfse_bc_adjustment_documents.*.x_tp_ajuste_bc": [
+        "nullable",
+        "string",
+        "max:150"
+    ],
+    "nfse_bc_adjustment_documents.*.v_tot_doc": [
+        "required",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_bc_adjustment_documents.*.v_ajuste_aplic": [
+        "required",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_bc_adjustment_documents.*.dt_emi_doc": [
+        "nullable",
+        "string",
+        "date_format:Y-m-d"
+    ],
+    "nfse_bc_adjustment_documents.*.dt_comp_doc": [
+        "nullable",
+        "string",
+        "date_format:Y-m-d"
+    ],
+    "nfse_bc_adjustment_documents.*.doc_kind": [
+        "required",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseBcAdjustmentDocKindEnum",
+            "except": []
+        }
+    ],
+    "nfse_bc_adjustment_documents.*.tipo_chave_dfe": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTipoChaveDfeEnum",
+            "except": []
+        }
+    ],
+    "nfse_bc_adjustment_documents.*.x_tipo_chave_dfe": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_bc_adjustment_documents.*.chave_dfe": [
+        "nullable",
+        "string",
+        "max:50"
+    ],
+    "nfse_bc_adjustment_documents.*.c_mun_doc_fiscal": [
+        "nullable",
+        "string",
+        "size:7"
+    ],
+    "nfse_bc_adjustment_documents.*.n_doc_fiscal": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_bc_adjustment_documents.*.x_doc_fiscal": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_bc_adjustment_documents.*.n_doc": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_bc_adjustment_documents.*.x_doc": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_bc_adjustment_documents.*.n_nfse_mun": [
+        "nullable",
+        "string",
+        "max:15"
+    ],
+    "nfse_bc_adjustment_documents.*.c_verif_nfse_mun": [
+        "nullable",
+        "string",
+        "max:9"
+    ],
+    "nfse_bc_adjustment_documents.*.n_nfs": [
+        "nullable",
+        "string",
+        "max:7"
+    ],
+    "nfse_bc_adjustment_documents.*.mod_nfs": [
+        "nullable",
+        "string",
+        "max:15"
+    ],
+    "nfse_bc_adjustment_documents.*.serie_nfs": [
+        "nullable",
+        "string",
+        "max:15"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_cnpj": [
+        "nullable",
+        "string",
+        "size:14",
+        "regex:/^[0-9A-Z]{12}[0-9]{2}$/u"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_cpf": [
+        "nullable",
+        "string",
+        "size:11",
+        "regex:/^[0-9]{11}$/"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_nif": [
+        "nullable",
+        "string",
+        "max:40"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_c_nao_nif": [
+        "nullable",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCNaoNifEnum",
+            "except": []
+        }
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_caepf": [
+        "nullable",
+        "string",
+        "size:14"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_im": [
+        "nullable",
+        "string",
+        "max:15"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_x_nome": [
+        "nullable",
+        "string",
+        "max:300"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_c_mun": [
+        "nullable",
+        "string",
+        "size:7",
+        "regex:/^[0-9]{7}$/"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_cep": [
+        "nullable",
+        "string",
+        "size:8",
+        "regex:/^[0-9]{8}$/"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_c_pais": [
+        "nullable",
+        "string",
+        "size:2"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_c_end_post": [
+        "nullable",
+        "string",
+        "max:11"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_x_cidade": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_x_est_prov_reg": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_x_lgr": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_nro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_x_cpl": [
+        "nullable",
+        "string",
+        "max:156"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_x_bairro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_fone": [
+        "nullable",
+        "string",
+        "max:20",
+        "regex:/^[0-9]{6,20}$/"
+    ],
+    "nfse_bc_adjustment_documents.*.fornec_email": [
+        "nullable",
+        "string",
+        "email",
+        "max:80"
+    ],
+    "nfse_referenced_documents": [
+        "nullable",
+        "array",
+        "max:99"
+    ],
+    "nfse_referenced_documents.*.kind": [
+        "required",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseReferencedDocumentKindEnum",
+            "except": []
+        }
+    ],
+    "nfse_referenced_documents.*.ch_nfse": [
+        "required",
+        "string",
+        "size:50",
+        "regex:/^[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]$/D"
+    ],
+    "nfse_real_estate_units": [
+        "nullable",
+        "array",
+        "max:99"
+    ],
+    "nfse_real_estate_units.*.cep": [
+        "nullable",
+        "string",
+        "size:8",
+        "regex:/^[0-9]{8}$/"
+    ],
+    "nfse_real_estate_units.*.c_end_post": [
+        "nullable",
+        "string",
+        "max:11"
+    ],
+    "nfse_real_estate_units.*.x_cidade": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_real_estate_units.*.x_est_prov_reg": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_real_estate_units.*.x_lgr": [
+        "nullable",
+        "string",
+        "max:255"
+    ],
+    "nfse_real_estate_units.*.nro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_real_estate_units.*.x_cpl": [
+        "nullable",
+        "string",
+        "max:156"
+    ],
+    "nfse_real_estate_units.*.x_bairro": [
+        "nullable",
+        "string",
+        "max:60"
+    ],
+    "nfse_real_estate_units.*.insc_imob_fisc": [
+        "nullable",
+        "string",
+        "max:30"
+    ],
+    "nfse_real_estate_units.*.c_cib": [
+        "nullable",
+        "string",
+        "size:8"
+    ],
+    "nfse_real_estate_units.*.nfse_real_estate_unit_adjustments": [
+        "nullable",
+        "array",
+        "max:10"
+    ],
+    "nfse_real_estate_units.*.nfse_real_estate_unit_adjustments.*.tp_ajuste_bc_loc_imoveis": [
+        "required",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpAjusteBcLocImoveisEnum",
+            "except": []
+        }
+    ],
+    "nfse_real_estate_units.*.nfse_real_estate_unit_adjustments.*.x_tp_ajuste_bc_loc_imoveis": [
+        "nullable",
+        "string",
+        "max:150"
+    ],
+    "nfse_real_estate_units.*.nfse_real_estate_unit_adjustments.*.v_ajuste_bc_loc_imoveis": [
+        "required",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_movable_assets": [
+        "nullable",
+        "array",
+        "max:1000"
+    ],
+    "nfse_movable_assets.*.c_ncm_bem_movel": [
+        "required",
+        "string",
+        "size:8"
+    ],
+    "nfse_movable_assets.*.x_ncm_bem_movel": [
+        "required",
+        "string",
+        "max:150"
+    ],
+    "nfse_movable_assets.*.qtd_ncm_bem_movel": [
+        "required",
+        "integer",
+        "min:1",
+        "max:999"
+    ],
+    "nfse_condominium_charges": [
+        "required_with:nfse_ibs_cbs.cond_d_venc_orig",
+        "nullable",
+        "array",
+        "max:20"
+    ],
+    "nfse_condominium_charges.*.tp_cobranca": [
+        "required",
+        "string",
+        "size:2"
+    ],
+    "nfse_condominium_charges.*.x_tp_cobranca": [
+        "nullable",
+        "string",
+        "max:150"
+    ],
+    "nfse_condominium_charges.*.v_cobranca": [
+        "required",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_condominium_charges.*.nfse_condominium_charge_details": [
+        "nullable",
+        "array",
+        "max:20"
+    ],
+    "nfse_condominium_charges.*.nfse_condominium_charge_details.*.tp_det_cobranca": [
+        "required",
+        "string",
+        "size:3"
+    ],
+    "nfse_condominium_charges.*.nfse_condominium_charge_details.*.x_tp_det_cobranca": [
+        "nullable",
+        "string",
+        "max:150"
+    ],
+    "nfse_condominium_charges.*.nfse_condominium_charge_details.*.v_det_cobranca": [
+        "required",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_condominium_discounts": [
+        "nullable",
+        "array",
+        "max:10"
+    ],
+    "nfse_condominium_discounts.*.tp_desconto": [
+        "required",
+        {
+            "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpDescontoEnum",
+            "except": []
+        }
+    ],
+    "nfse_condominium_discounts.*.v_desconto": [
+        "required",
+        "string",
+        "regex:/^\\d{1,13}(\\.\\d{1,2})?$/"
+    ],
+    "nfse_condominium_discounts.*.x_tp_desconto": [
+        "required",
+        "string",
+        "max:150"
+    ],
+    "nfse_payment_links": [
+        "prohibited"
+    ]
+}

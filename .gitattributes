@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.pfx binary
+
+# O tarball distribuído pelo Composer não precisa do ferramental de desenvolvimento —
+# só de src/, config/, composer.json, README e LICENSE.
+/tests            export-ignore
+/tools            export-ignore
+/docs             export-ignore
+/.github          export-ignore
+/.gitattributes   export-ignore
+/.gitignore       export-ignore
+/phpunit.xml.dist export-ignore
+/.env.example     export-ignore
+/.claude          export-ignore
+/CLAUDE.md        export-ignore

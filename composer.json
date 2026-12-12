@@ -1,0 +1,70 @@
+{
+    "name": "puzl/fiscal-nfse-sdk",
+    "description": "SDK de integração com o Fiscal-nfse: emissão assíncrona de NFS-e (Ambiente Nacional e provedores municipais), cancelamento, substituição, DANFSe/XML, tabelas de referência e verificação de webhooks.",
+    "type": "library",
+    "license": "proprietary",
+    "keywords": [
+        "nfse",
+        "nfs-e",
+        "nota fiscal de servico",
+        "ambiente nacional",
+        "sdk",
+        "laravel",
+        "puzl",
+        "fiscal-nfse"
+    ],
+    "require": {
+        "php": "^8.1",
+        "ext-json": "*",
+        "puzl/pzdto": "^1.0",
+        "puzl/pzrequest": "^1.0",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0"
+    },
+    "require-dev": {
+        "illuminate/config": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/container": "^10.0|^11.0|^12.0|^13.0",
+        "phpunit/phpunit": "^10.5",
+        "vlucas/phpdotenv": "^5.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Puzl\\FiscalNfseSdk\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Puzl\\FiscalNfseSdk\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Puzl\\FiscalNfseSdk\\Laravel\\FiscalNfseSdkServiceProvider"
+            ],
+            "aliases": {
+                "FiscalNfseSdk": "Puzl\\FiscalNfseSdk\\Laravel\\FiscalNfseSdk"
+            }
+        }
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/PuzlPlace/PzDto.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/PuzlPlace/PzRequest.git"
+        }
+    ],
+    "scripts": {
+        "test": "phpunit -c phpunit.xml.dist --testsuite Unit,Features",
+        "test:integration": "phpunit -c phpunit.xml.dist --testsuite Integration",
+        "sync": "sh tools/sync/sync.sh",
+        "test:coverage": "XDEBUG_MODE=coverage phpunit -c phpunit.xml.dist --coverage-text --coverage-html=coverage"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

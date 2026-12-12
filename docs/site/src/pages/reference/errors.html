@@ -1,0 +1,95 @@
+<article>
+<h1>Códigos de erro</h1>
+<p class="subtitle">
+  O catálogo de <code>error_code</code>, em <code>FiscalNfseSdkErrorCodeEnum</code>. Ramifique sempre
+  pelo enum e com um <code>default</code>: a API pode ganhar códigos novos, e
+  <code>getErrorCode()</code> devolve <code>null</code> para o que esta versão não conhece.
+</p>
+
+<h2 id="api">Da API</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Código</th><th>HTTP</th><th>Quando aparece</th><th>Repetir?</th><th>Culpa do cliente?</th></tr></thead>
+<tbody>
+<tr><td><code>FNS-1001</code> <code>AUTH_MISSING</code></td><td>401</td><td>Sem <code>Authorization: Bearer</code> ou fora do formato.</td><td>não</td><td>não</td></tr>
+<tr><td><code>FNS-1002</code> <code>AUTH_INVALID</code></td><td>401</td><td>Token diferente do <code>NFSE_API_TOKEN</code> do Fiscal-nfse.</td><td>não</td><td>não</td></tr>
+<tr><td><code>FNS-1006</code> <code>TOO_MANY_REQUESTS</code></td><td>429</td><td>Limite de requisições por minuto da API excedido (300/min por padrão). Não é o 429 do provedor.</td><td>sim, com espera</td><td>não</td></tr>
+<tr><td><code>FNS-2001</code> <code>REFERENCE_IN_PROGRESS</code></td><td>409</td><td>Mesma <code>reference</code> (ou o mesmo recurso) ainda em processamento. Ex.: duas emissões iguais ao mesmo tempo.</td><td>sim</td><td>não</td></tr>
+<tr><td><code>FNS-2003</code> <code>REFERENCE_CONFLICT</code></td><td>422</td><td><code>reference</code> de nota finalizada reenviada com outro conteúdo. Use outra <code>reference</code> para outra nota.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-3001</code> <code>VALIDATION_ERROR</code></td><td>422</td><td>Dado inválido. Detalhes por campo em <code>errors</code>.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-3002</code> <code>FISCAL_RULE_VIOLATION</code></td><td>422</td><td>A NFS-e viola uma regra fiscal e nem foi enviada ao provedor. Ex.: ME/EPP sem o percentual do Simples, ou prestador não optante num município que não aderiu ao Emissor Nacional. O número da DPS não é consumido.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-4001</code> <code>ISSUER_NOT_READY</code></td><td>409</td><td>Emitente não pronto no ambiente: inativo, sem certificado A1 ativo ou sem série ativa.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-4002</code> <code>CERTIFICATE_EXPIRED</code></td><td>409</td><td>Certificado digital do emitente vencido.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-4003</code> <code>CERTIFICATE_INVALID</code></td><td>422</td><td>PFX ou senha inválidos, ou CNPJ-base diferente do emitente.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-4004</code> <code>SERIES_EXHAUSTED</code></td><td>409</td><td>Série esgotada: o último número já foi usado.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-4005</code> <code>SERIES_NUMBER_REQUIRED</code></td><td>422</td><td>Série <code>MANUAL</code> e a emissão não trouxe <code>n_dps</code>.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-4006</code> <code>SERIES_NUMBER_NOT_ALLOWED</code></td><td>422</td><td>Série <code>AUTO</code> e a emissão trouxe <code>n_dps</code>.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-5001</code> <code>OPERATION_NOT_ALLOWED</code></td><td>409</td><td>Operação não permitida no estado atual. Ex.: cancelar ou substituir nota que não está <code>AUTHORIZED</code>, descartar nota autorizada, XML que ainda não existe, webhook desligado.</td><td>não*</td><td>sim</td></tr>
+<tr><td><code>FNS-5002</code> <code>OPERATION_NOT_SUPPORTED</code></td><td>422</td><td>O provedor da nota não oferece a operação. Ex.: substituição num provedor que não substitui.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-5004</code> <code>NUMBER_IN_USE</code></td><td>409</td><td><code>n_dps</code> informado (série <code>MANUAL</code>) já usado por outra nota da série.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>FNS-6001</code> <code>PROVIDER_UNAVAILABLE</code></td><td>503</td><td>Provedor indisponível: disjuntor aberto no ambiente ou emitente bloqueado depois de um 429 do provedor (até <code>blocked_until</code>). Também quando a API não conseguiu confirmar o convênio do município e não tem cache dele.</td><td>sim, com espera</td><td>não</td></tr>
+<tr><td><code>FNS-9001</code> <code>INTERNAL_ERROR</code></td><td>500</td><td>Falha inesperada no Fiscal-nfse (inclui token não configurado no servidor).</td><td>sim</td><td>não</td></tr>
+<tr><td><code>NOT_FOUND</code></td><td>404</td><td>Recurso inexistente (ou <code>public_id</code> fora do formato ULID).</td><td>não</td><td>sim</td></tr>
+<tr><td><code>BUSINESS_ERROR</code></td><td>406</td><td>Regra de negócio sem código próprio. Ex.: excluir emitente que já tem nota.</td><td>não</td><td>sim</td></tr>
+<tr><td><code>TEMPORARILY_UNAVAILABLE</code></td><td>503</td><td>Conflito transitório no banco da API. Repetir em instantes resolve.</td><td>sim</td><td>não</td></tr>
+<tr><td><code>UNAUTHENTICATED</code></td><td>401</td><td>Requisição sem autenticação válida.</td><td>não</td><td>não</td></tr>
+<tr><td><code>FORBIDDEN</code></td><td>403</td><td>Autenticado, porém sem permissão.</td><td>não</td><td>não</td></tr>
+<tr><td><code>PAYLOAD_TOO_LARGE</code></td><td>413</td><td>Corpo acima do limite do servidor.</td><td>não</td><td>sim</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  <strong>Repetir?</strong> é o <code>isRetryable()</code>: repetir a mesma chamada daqui a pouco tende a
+  funcionar. <strong>Culpa do cliente?</strong> é o <code>isClientFault()</code>: o dado, o número ou o
+  estado do documento precisam mudar, e não a configuração ou a infraestrutura.
+</p>
+<p>
+  *<code>FNS-5001</code> muda quando o estado muda (o XML aparece quando a nota é processada).
+  Mas repetir em laço não adianta. Espere o webhook.
+</p>
+
+<div class="callout trap">
+  <span class="ico">⚠</span>
+  <div class="body">
+    <span class="t">FNS-6001 por bloqueio: pare de chamar</span>
+    <p>
+      Quando o provedor responde 429, a API bloqueia o emitente até <code>blocked_until</code> e avisa
+      pelo webhook <code>provider.issuer_blocked</code>. Insistir não encurta o bloqueio. A causa mais
+      comum é <code>nfseSync()</code> chamado em laço. Use os webhooks para saber o desfecho.
+    </p>
+  </div>
+</div>
+
+<h2 id="sdk">Do SDK</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Código</th><th>Quando</th></tr></thead>
+<tbody>
+<tr><td><code>CONNECTION_FAILED</code> (504)</td><td>Sem resposta: DNS, conexão recusada, TLS, timeout. <strong>A operação pode ter sido feita.</strong> Repita. A emissão é idempotente pela <code>reference</code>.</td></tr>
+<tr><td><code>UNEXPECTED_RESPONSE</code> (502)</td><td>A API respondeu fora do contrato (página de proxy, corpo que não é o envelope). Nunca é sucesso.</td></tr>
+<tr><td><code>WEBHOOK_INVALID</code> (401)</td><td>O webhook não passou na verificação (assinatura, horário, id, corpo).</td></tr>
+<tr><td><code>FNS-3001</code> local</td><td>O SDK recusou o DTO antes de enviar. <code>error_message</code> começa com "FiscalNfseSdk: dados inválidos. Nada foi enviado à API."</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="methods">Métodos do enum</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>httpStatus(): int</code></td><td>O status com que o código chega (ou que o SDK atribui).</td></tr>
+<tr><td><code>isRetryable(): bool</code></td><td>Repetir a mesma chamada daqui a pouco tende a funcionar.</td></tr>
+<tr><td><code>isClientFault(): bool</code></td><td>Culpa do dado ou do estado do documento (corrigir e reenviar), não de configuração ou infraestrutura. Ajuda a decidir o que mostrar ao usuário.</td></tr>
+<tr><td><code>label(): string</code></td><td>Descrição em português.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="provider-rejection">E a rejeição do provedor?</h2>
+<p>
+  Não é um código desta lista. Nota rejeitada é uma chamada de sucesso cuja nota está
+  <code>REJECTED</code>, com o código e a mensagem do provedor em <code>$nfse->provider_result</code>
+  (<code>code</code>, <code>message</code>, <code>advice</code>) e em <code>$nfse->last_error</code>.
+  Ver <a href="#results">Resultados e erros</a>.
+</p>
+</article>

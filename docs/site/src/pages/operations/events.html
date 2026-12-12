@@ -1,0 +1,141 @@
+<article>
+<h1>Cancelar, substituir, sync e descarte</h1>
+<p class="subtitle">
+  Cancelamento é um <strong>evento</strong> da NFS-e: a API grava o pedido, transmite ao provedor e
+  o resultado chega por webhook. Substituição é uma <strong>nota nova</strong> que aponta para a
+  original. Aqui também ficam o sincronizar e o descartar.
+</p>
+
+<h2 id="cancel">Cancelar</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkNfseCancelReasonEnum as Motivo;
+use Puzl\FiscalNfseSdk\Features\NfseCancel\Dtos\FiscalNfseSdkNfseCancelDto;
+
+$result = FiscalNfseSdk::nfseCancel($nfseId, FiscalNfseSdkNfseCancelDto::make(
+    Motivo::SERVICE_NOT_PROVIDED,
+    'Cliente desistiu do servico antes da execucao',
+));
+
+$result->event->statusEnum();   // PENDING ou SENT: o desfecho vem por webhook</pre>
+</div>
+<p>
+  O retorno é o <strong>evento</strong> de cancelamento (101101) em <code>$result->event</code>, não
+  a nota. Motivos (<code>FiscalNfseSdkNfseCancelReasonEnum</code>): <code>ISSUANCE_ERROR</code> (1,
+  erro na emissão), <code>SERVICE_NOT_PROVIDED</code> (2, serviço não prestado) e
+  <code>OTHER</code> (9, outros). A justificativa tem de 15 a 255 caracteres, contados
+  <em>depois</em> de limpar quebras de linha e espaços repetidos, o mesmo que a API faz.
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Situação</th><th>Resposta</th></tr></thead>
+<tbody>
+<tr><td>Pedido aceito, ou cancelamento já em andamento</td><td>202 com o mesmo evento (nunca duplica)</td></tr>
+<tr><td>Desfecho já conhecido (registrado, ou rejeitado com o mesmo motivo)</td><td>200 com o evento</td></tr>
+<tr><td>Rejeitado antes, pedido com motivo novo</td><td>202, nova tentativa</td></tr>
+<tr><td>Nota fora de <code>AUTHORIZED</code> (inclusive <code>BLOCKED</code>)</td><td>409 <code>FNS-5001</code></td></tr>
+<tr><td>Justificativa curta ou longa</td><td>422 (e o SDK já recusa localmente)</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Prazo e regras do município são do provedor, não da API. Fora deles, o pedido é rejeitado e
+  chega <code>nfse.cancellation_rejected</code>. Deu certo: a nota vira <code>CANCELED</code> e
+  chega <code>nfse.canceled</code>.
+</p>
+
+<h2 id="substitute">Substituir</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkNfseSubstCMotivoEnum as MotivoSubst;
+use Puzl\FiscalNfseSdk\Features\NfseCreate\Dtos\FiscalNfseSdkNfseCreateDto;
+use Puzl\FiscalNfseSdk\Features\NfseSubstitute\Dtos\FiscalNfseSdkNfseSubstituteDto;
+
+$nova = FiscalNfseSdkNfseCreateDto::from([
+    ...$dadosCorrigidos,
+    'reference' => 'pedido-2026-004513-subst-1',   // reference própria da substituta
+]);
+
+$result = FiscalNfseSdk::nfseSubstitute($nfseOriginalId, FiscalNfseSdkNfseSubstituteDto::make(
+    $nova,
+    MotivoSubst::OTHER,
+    'Valor do servico informado errado na nota original',
+));
+
+$result->nfse->public_id;   // a NOVA nota (201, em emissão)</pre>
+</div>
+<p>
+  <code>nfseSubstitute()</code> emite uma nota nova que aponta para a original e devolve a
+  <strong>nova</strong> em <code>$result->nfse</code>. A idempotência é a mesma da emissão, pela
+  <code>reference</code> da substituta: repetir o pedido depois de um timeout é seguro. A
+  original não muda na hora. Ela vira <code>SUBSTITUTED</code> quando o Ambiente Nacional registra
+  o evento de substituição (105102), depois que a nova é autorizada, e aí chega
+  <code>nfse.substituted</code>.
+</p>
+<p>
+  Motivos (<code>FiscalNfseSdkNfseSubstCMotivoEnum</code>): <code>SN_EXCLUSION</code> (01),
+  <code>SN_INCLUSION</code> (02), <code>IMMUNITY_INCLUSION</code> (03),
+  <code>IMMUNITY_EXCLUSION</code> (04), <code>TAKER_REJECTION</code> (05) e <code>OTHER</code> (99).
+  A descrição tem de 15 a 255 caracteres.
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Situação</th><th>Resposta</th></tr></thead>
+<tbody>
+<tr><td>Substituta aceita</td><td>201 com a nova nota</td></tr>
+<tr><td>Mesma <code>reference</code> e mesmo corpo (em processamento ou com desfecho)</td><td>200 com a nova nota no estado atual</td></tr>
+<tr><td>Original fora de <code>AUTHORIZED</code></td><td>409 <code>FNS-5001</code></td></tr>
+<tr><td>Original já tem substituta em processamento ou autorizada</td><td>409 <code>FNS-5001</code>. Aguarde o desfecho ou descarte a outra.</td></tr>
+<tr><td>Substituta de outro emitente ou ambiente</td><td>422 <code>FNS-3002</code> em <code>errors.issuer_id</code></td></tr>
+<tr><td>Provedor da original não faz substituição</td><td>422 <code>FNS-5002</code></td></tr>
+<tr><td>Erros da nota nova</td><td>Os mesmos da <a href="#issuing">emissão</a>, com os mesmos nomes de campo</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="track">Acompanhar os eventos</h2>
+<div class="code"><pre data-lang="php">$events = FiscalNfseSdk::nfseEventList($nfseId);
+
+foreach ($events->items as $event) {
+    $event->tpEventoEnum()?->label();   // "Cancelamento"
+    $event->statusEnum();               // PENDING → SENT → REGISTERED | REJECTED
+    $event->originEnum();               // OWN (pedido por você) | RECEIVED (vindo do Ambiente Nacional)
+    $event->last_error;                 // motivo da rejeição, quando houver
+    $event->dh_proc;                    // registro no provedor, em UTC
+}</pre>
+</div>
+<p>
+  A lista traz os eventos pedidos por esta API e os recebidos do Ambiente Nacional, como
+  substituição e ofícios do município (bloqueio, desbloqueio, cancelamento por ofício). Nota sem
+  eventos devolve <code>items</code> vazio.
+</p>
+
+<h2 id="sync">Sincronizar</h2>
+<div class="code"><pre data-lang="php">$result = FiscalNfseSdk::nfseSync($nfseId); // 202 com a nota como está</pre>
+</div>
+<p>
+  Pede que a API resolva a nota agora, sem esperar a varredura. Ela retoma o passo da situação:
+  emissão (<code>PENDING</code>, <code>SIGNED</code>), consulta (<code>SENT</code>,
+  <code>IN_QUERY</code>) ou leitura dos eventos no Ambiente Nacional (<code>AUTHORIZED</code>,
+  <code>BLOCKED</code>). Notas em estado final não disparam nada.
+</p>
+<div class="callout warn">
+  <span class="ico">!</span>
+  <div class="body">
+    <span class="t">Não chame em laço</span>
+    <p>
+      A API já recupera notas paradas sozinha. Cada sync pode virar uma consulta ao provedor. Com
+      chamadas demais, o provedor responde 429 e a API bloqueia o emitente até
+      <code>blocked_until</code> (webhook <code>provider.issuer_blocked</code>). Nesse tempo, as
+      operações que falam com o provedor voltam 503 <code>FNS-6001</code>. Use o sync para uma nota
+      que uma pessoa está olhando, não como polling.
+    </p>
+  </div>
+</div>
+
+<h2 id="discard">Descartar</h2>
+<div class="code"><pre data-lang="php">$result = FiscalNfseSdk::nfseDiscard($nfseId); // 200, status DISCARDED</pre>
+</div>
+<p>
+  Desiste de uma nota que o provedor nunca gerou: <code>PENDING</code> ou <code>REJECTED</code>.
+  Ela vira <code>DISCARDED</code> e sai o webhook <code>nfse.discarded</code>. A NFS-e não tem
+  inutilização: o número da DPS descartado só fica sem uso. Idempotente: já descartada devolve
+  200, sem efeito. Nota em outro estado → 409 <code>FNS-5001</code>.
+</p>
+</article>

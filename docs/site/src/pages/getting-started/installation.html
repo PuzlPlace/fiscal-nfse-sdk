@@ -1,0 +1,85 @@
+<article>
+<h1>Instalação</h1>
+<p class="subtitle">
+  O SDK e as duas dependências Puzl (<code>puzl/pzdto</code> e <code>puzl/pzrequest</code>) vêm de
+  repositórios públicos do GitHub, não do Packagist. São dois passos: declarar os repositórios
+  e instalar.
+</p>
+
+<div class="badges">
+  <span class="badge">PHP <b>8.1+</b></span>
+  <span class="badge">illuminate <b>10 · 11 · 12</b></span>
+  <span class="badge">auto-discovery</span>
+</div>
+
+<h2 id="repositories">1. Declare os repositórios</h2>
+<p>
+  O Composer <strong>não herda</strong> os <code>repositories</code> de uma dependência: os três
+  precisam estar no <code>composer.json</code> do seu projeto.
+</p>
+<p>No <code>require</code>, basta o SDK — as duas dependências Puzl vêm com ele, por versão:</p>
+<div class="code"><pre data-lang="json">"repositories": [
+    { "type": "vcs", "url": "https://github.com/PuzlPlace/fiscal-nfse-sdk.git" },
+    { "type": "vcs", "url": "https://github.com/PuzlPlace/PzDto.git" },
+    { "type": "vcs", "url": "https://github.com/PuzlPlace/PzRequest.git" }
+],
+"require": {
+    "puzl/fiscal-nfse-sdk": "^1.0"
+}</pre>
+<p class="code-note">já tem outros pacotes Puzl? acrescente só os objetos que faltam à lista</p>
+</div>
+
+<div class="callout warn">
+  <span class="ico">!</span>
+  <div class="body">
+    <span class="t">Token do GitHub é opcional</span>
+    <p>
+      Os repositórios são públicos. Um token só evita o limite de requisições anônimas da API do
+      GitHub, comum em CI. Nesse caso, use
+      <code>COMPOSER_AUTH='{"github-oauth":{"github.com":"..."}}'</code> (no GitHub Actions, o
+      próprio <code>secrets.GITHUB_TOKEN</code> basta).
+    </p>
+  </div>
+</div>
+
+<h2 id="install">2. Instale</h2>
+<div class="code"><pre data-lang="sh">composer update puzl/fiscal-nfse-sdk</pre>
+</div>
+<p>
+  O <code>FiscalNfseSdkServiceProvider</code> e a facade <code>FiscalNfseSdk</code> são registrados
+  por <strong>auto-discovery</strong>. Nenhum bind manual é necessário.
+</p>
+<p>Para publicar o arquivo de configuração (opcional — os padrões vêm do pacote):</p>
+<div class="code"><pre data-lang="sh">php artisan vendor:publish --tag=fiscalnfsesdk-config</pre>
+</div>
+
+<h2 id="injection">Facade ou injeção</h2>
+<p>
+  Use a facade <code>FiscalNfseSdk</code> ou injete a <strong>interface</strong>
+  <code>FiscalNfseSdkClientInterface</code> — nunca a classe concreta <code>FiscalNfseSdkClient</code>.
+  É a interface que <code>FiscalNfseSdk::fake()</code> troca nos testes. Quem injetar a classe
+  concreta recebe um <code>TypeError</code> quando o fake estiver ligado.
+</p>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Contract\FiscalNfseSdkClientInterface;
+
+final class FaturamentoService
+{
+    public function __construct(
+        private readonly FiscalNfseSdkClientInterface $nfse,
+    ) {}
+}</pre>
+</div>
+
+<h2 id="requirements">Requisitos</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Pacote</th><th>Versão</th><th>Para quê</th></tr></thead>
+<tbody>
+<tr><td><code>php</code></td><td>^8.1</td><td>enums, readonly, atributos</td></tr>
+<tr><td><code>puzl/pzdto</code></td><td>^1.0</td><td>os DTOs (cast, aninhamento, validação por atributo)</td></tr>
+<tr><td><code>puzl/pzrequest</code></td><td>^1.0</td><td>o transporte HTTP (Guzzle)</td></tr>
+<tr><td><code>illuminate/support</code></td><td>^10 · ^11 · ^12</td><td>facade, service provider e config</td></tr>
+</tbody>
+</table>
+</div>
+</article>

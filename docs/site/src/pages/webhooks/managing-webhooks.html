@@ -1,0 +1,89 @@
+<article>
+<h1>Outbox, teste e reenvio</h1>
+<p class="subtitle">
+  Todo aviso fica gravado na API antes de ser entregue. Dá para validar a ponta, listar o que foi
+  (ou não) entregue e reenviar o que se perdeu.
+</p>
+
+<h2 id="test">Testar a ponta</h2>
+<div class="code"><pre data-lang="php">$result = FiscalNfseSdk::webhookEventTest();
+
+$result->test->succeeded;    // seu endpoint respondeu 2xx?
+$result->test->http_status;  // o que ele respondeu (null: rede, TLS ou timeout)
+$result->test->duration_ms;</pre>
+</div>
+<p>
+  A API manda na hora um <code>webhook.test</code> assinado, igual aos reais, e não grava nada.
+  <code>has_error</code> só fala da chamada à API: webhook desligado ou mal configurado no
+  Fiscal-nfse volta 409 <code>FNS-5001</code>. Endpoint fora do ar não é erro, é
+  <code>succeeded = false</code>.
+</p>
+
+<h2 id="listing">Listar o outbox</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkWebhookDeliveryStatusEnum as Delivery;
+use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkWebhookEventTypeEnum as Type;
+use Puzl\FiscalNfseSdk\Features\WebhookEventList\Dtos\FiscalNfseSdkWebhookEventListFilterDto;
+
+$page = FiscalNfseSdk::webhookEventList(FiscalNfseSdkWebhookEventListFilterDto::from([
+    'event_type' => Type::NFSE_AUTHORIZED,
+    'status' => Delivery::EXHAUSTED,      // última tentativa esgotada
+    'from' => '2026-10-01T00:00:00Z',
+]));
+
+foreach ($page->items as $event) {
+    $event->event_type;                    // "nfse.authorized"
+    $event->occurred_at;                   // UTC
+    $event->payload;                       // o corpo exato do aviso
+    $event->last_delivery?->statusEnum();  // PENDING | SUCCEEDED | FAILED | EXHAUSTED
+    $event->last_delivery?->http_status;
+}</pre>
+</div>
+<p>
+  A lista vem do mais novo para o mais antigo, paginada por cursor. Os eventos existem mesmo com
+  o webhook desligado (<code>last_delivery</code> é <code>null</code>).
+</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Filtro</th><th>Detalhe</th></tr></thead>
+<tbody>
+<tr><td><code>event_type</code></td><td><code>FiscalNfseSdkWebhookEventTypeEnum</code>. <code>WEBHOOK_TEST</code> não entra no outbox, e filtrar por ele volta 422.</td></tr>
+<tr><td><code>tp_amb</code></td><td><code>FiscalNfseSdkTpAmbEnum</code>: produção ou homologação.</td></tr>
+<tr><td><code>status</code></td><td><code>FiscalNfseSdkWebhookDeliveryStatusEnum</code> da <strong>última</strong> tentativa.</td></tr>
+<tr><td><code>from</code> / <code>to</code></td><td>Data do fato (<code>occurred_at</code>), UTC <code>AAAA-MM-DDThh:mm:ssZ</code>, as duas pontas inclusivas.</td></tr>
+<tr><td><code>limit</code></td><td>1 a 100 por página.</td></tr>
+<tr><td><code>page</code></td><td>O cursor: o <code>next_page</code> da página anterior.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="redeliver">Reenviar</h2>
+<div class="code"><pre data-lang="php">$result = FiscalNfseSdk::webhookEventRedeliver($event->public_id); // 202
+
+$result->event->last_delivery->status; // PENDING</pre>
+</div>
+<p>
+  Grava uma nova tentativa para agora. O aviso sai idêntico ao original, com o mesmo
+  <code>webhook-id</code> e o mesmo corpo, mas com assinatura e timestamp novos. Por isso o seu
+  descarte por <code>id</code> continua funcionando. Já existindo uma tentativa pendente,
+  devolve o evento sem criar outra. Limite de 32 tentativas por evento (409 <code>FNS-5001</code>).
+  Webhook desligado também volta 409.
+</p>
+
+<h2 id="recover">Recuperando avisos perdidos</h2>
+<p>Depois de uma indisponibilidade sua:</p>
+<div class="code"><pre data-lang="php">$filter = FiscalNfseSdkWebhookEventListFilterDto::from(['from' => now('UTC')->subDay()->format('Y-m-d\TH:i:s\Z')]);
+
+do {
+    $page = FiscalNfseSdk::webhookEventList($filter);
+
+    foreach ($page->items as $event) {
+        if ($event->last_delivery?->statusEnum() !== Delivery::SUCCEEDED) {
+            FiscalNfseSdk::webhookEventRedeliver($event->public_id);
+        }
+    }
+
+    $filter->page = $page->next_page;
+} while ($page->hasNextPage());</pre>
+</div>
+</article>

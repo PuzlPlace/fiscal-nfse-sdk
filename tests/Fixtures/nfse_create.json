@@ -1,0 +1,28 @@
+{
+  "issuer_id": "01J0Q7V8K2M4N6P8R0S2T4V6X8",
+  "reference": "pedido-2026-004513",
+  "external_id": "PED-77",
+  "tp_amb": "2",
+  "serie": 1,
+  "d_compet": "2026-09-30",
+  "c_loc_prestacao": "4106902",
+  "c_trib_nac": "010101",
+  "x_desc_serv": "Desenvolvimento de software sob encomenda",
+  "v_serv": "150.00",
+  "nfse_items": [
+    {"description": "Horas de desenvolvimento", "quantity": "10", "unit_price": "12.5"},
+    {"description": "Implantacao", "quantity": "1", "unit_price": "25.00"}
+  ],
+  "nfse_parties": [
+    {
+      "role": "TAKER",
+      "cnpj": "11222333000181",
+      "x_nome": "TOMADOR DE SERVICOS LTDA",
+      "c_mun": "4106902",
+      "cep": "80010000",
+      "x_lgr": "Rua XV de Novembro",
+      "nro": "100",
+      "x_bairro": "Centro"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+<article>
+<h1>FiscalNfseSdk</h1>
+<p class="subtitle">
+  O SDK PHP/Laravel do <strong>Fiscal-nfse</strong>, o microserviço de emissão de NFS-e (Ambiente
+  Nacional e provedores municipais diretos). Um <code>composer require</code>, duas variáveis no
+  <code>.env</code>, e o seu sistema emite, consulta, cancela e substitui notas de serviço com DTOs
+  tipados, validação local e verificação de webhooks, sem escrever uma linha de HTTP.
+</p>
+
+<div class="badges">
+  <span class="badge">PHP <b>8.1+</b></span>
+  <span class="badge">Laravel <b>10 · 11 · 12</b></span>
+  <span class="badge"><b>29</b> operações</span>
+  <span class="badge">DTOs <b>PzDto</b></span>
+  <span class="badge"><b>nunca lança</b> por falha da API</span>
+  <span class="badge"><b>FiscalNfseSdk::fake()</b></span>
+</div>
+
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Laravel\FiscalNfseSdk;
+use Puzl\FiscalNfseSdk\Features\NfseCreate\Dtos\FiscalNfseSdkNfseCreateDto;
+
+$result = FiscalNfseSdk::nfseCreate(FiscalNfseSdkNfseCreateDto::from($pedido->toNfseArray()));
+
+if ($result->isSuccess()) {
+    $pedido->update(['nfse_id' => $result->nfse->public_id]); // emissão em andamento
+}</pre>
+</div>
+
+<h2 id="where-to-start">Por onde começar</h2>
+<div class="cards">
+  <a class="card" href="#installation"><h4>Instalação →</h4><p>Os três repositórios VCS e o composer require.</p></a>
+  <a class="card" href="#configuration"><h4>Configuração →</h4><p>URL, token, timeouts e o segredo dos webhooks.</p></a>
+  <a class="card" href="#quick-start"><h4>Início rápido →</h4><p>Uma NFS-e de ponta a ponta: emitir, receber o webhook e baixar o DANFSe.</p></a>
+  <a class="card" href="#async"><h4>Assíncrono e idempotente →</h4><p>Por que a emissão não espera o provedor e como repetir uma chamada sem medo.</p></a>
+</div>
+
+<h2 id="coverage">O que o SDK cobre</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Área</th><th>Operações</th></tr></thead>
+<tbody>
+<tr><td>Emitentes</td><td>cadastrar, listar, consultar, atualizar, excluir, enviar e consultar o certificado A1</td></tr>
+<tr><td>NFS-e</td><td>emitir, listar, consultar (com itens e eventos), sincronizar com o provedor, cancelar, substituir, descartar</td></tr>
+<tr><td>Documentos</td><td>XML da nota e dos eventos (byte a byte), DANFSe em PDF, prévia do DANFSe sem valor fiscal, linha do tempo da nota com o XML de cada troca com o provedor</td></tr>
+<tr><td>Tabelas de referência</td><td>versões, resolução de IBS/CBS e do serviço (até 500 itens por chamada), listagem das tabelas, convênio do município com o Emissor Nacional e parametrização municipal do serviço</td></tr>
+<tr><td>Webhooks</td><td>verificar a assinatura do aviso recebido, listar o outbox, mandar um teste, reenviar um evento</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="guarantees">O que o SDK garante</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Garantia</th><th>Como</th></tr></thead>
+<tbody>
+<tr><td>Falha da API não vira exceção</td><td>Validação, regra de negócio, provedor fora do ar, timeout: tudo chega no retorno, em <code>has_error</code>, com o código do catálogo (<code>FNS-3001</code>, <code>FNS-2001</code>...). A única exceção é a de configuração ausente.</td></tr>
+<tr><td>O que passa no DTO chega válido à API</td><td>Os DTOs da NFS-e são gerados a partir das regras do próprio Fiscal-nfse (tamanho, formato, domínio, obrigatoriedade). Erro de formato aparece antes de sair da sua máquina, com o caminho do campo (<code>nfse_parties.0.cep</code>).</td></tr>
+<tr><td>Decimais sem surpresa</td><td>Mande <code>150</code>, <code>150.5</code> ou <code>"150.50"</code>: o SDK envia a string na escala da API. Sobra de ponto flutuante (<code>0.1 + 0.2</code>) é tolerada. Casas a mais são recusadas, nunca arredondadas em silêncio.</td></tr>
+<tr><td>Resposta nova não quebra o SDK antigo</td><td>Campo novo é ignorado. Valor de enum novo chega como string, e o <code>*Enum()</code> correspondente devolve <code>null</code>.</td></tr>
+<tr><td>Webhook verificado de verdade</td><td>HMAC-SHA256 do Standard Webhooks, tolerância de horário contra replay, conferência do <code>webhook-id</code>. E o <code>data</code> volta tipado por tipo de evento.</td></tr>
+<tr><td>Teste sem rede</td><td><code>FiscalNfseSdk::fake()</code> troca o SDK inteiro por um dublê em memória, programável por operação.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="decisions">Decisões de projeto</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Decisão</th><th>Por quê</th></tr></thead>
+<tbody>
+<tr><td>Mesmos nomes de campo da API (<code>x_nome</code>, <code>v_serv</code>, <code>c_trib_nac</code>)</td><td>São as tags do leiaute da DPS em snake_case, o mesmo vocabulário do manual, do Swagger e do XML. Nada de tradução a manter.</td></tr>
+<tr><td>Enum na entrada, string na saída</td><td>Na entrada, o enum ajuda a escrever certo. Na saída, um valor novo da API não pode derrubar o parsing da resposta inteira: o campo é string e cada um tem um <code>*Enum()</code>.</td></tr>
+<tr><td>DTOs da NFS-e gerados, comportamento escrito à mão</td><td>A árvore da NFS-e tem dezenas de classes e centenas de campos. Elas saem de um gerador que lê o próprio Fiscal-nfse (<a href="#maintenance">Manutenção</a>). Gateways, resultados e o fake são código normal.</td></tr>
+<tr><td>Sem retry automático</td><td>Repetir é política do produto. O SDK diz se vale a pena (<code>isRetryable()</code>) e garante que repetir uma emissão é seguro.</td></tr>
+<tr><td>Transporte novo a cada chamada</td><td>Header, corpo e query de uma chamada nunca vazam para a próxima.</td></tr>
+</tbody>
+</table>
+</div>
+</article>

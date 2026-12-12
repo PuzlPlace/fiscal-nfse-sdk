@@ -1,0 +1,272 @@
+<article>
+<h1>Emitir NFS-e</h1>
+<p class="subtitle">
+  <code>nfseCreate()</code> envia a DPS com os nomes das tags do leiaute em snake_case. A API
+  numera, monta, assina, transmite ao provedor do emitente e avisa por webhook.
+</p>
+
+<h2 id="example">Exemplo mínimo</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Features\NfseCreate\Dtos\FiscalNfseSdkNfseCreateDto;
+
+$result = FiscalNfseSdk::nfseCreate(FiscalNfseSdkNfseCreateDto::from([
+    'issuer_id' => $issuerId,
+    'reference' => 'pedido-2026-004513',      // chave de idempotência
+    'tp_amb' => '2',                          // 1 produção, 2 homologação
+    'serie' => 1,
+    'd_compet' => '2026-09-30',               // competência, data local
+    'c_loc_prestacao' => '4106902',           // onde o serviço foi prestado
+    'c_trib_nac' => '010101',                 // código de tributação nacional
+    'x_desc_serv' => 'Desenvolvimento de software sob encomenda',
+    'v_serv' => '150.00',
+    'nfse_parties' => [[
+        'role' => 'TAKER',
+        'cnpj' => '11222333000181',
+        'x_nome' => 'TOMADOR DE SERVICOS LTDA',
+        'c_mun' => '4106902', 'cep' => '80010000',
+        'x_lgr' => 'Rua XV de Novembro', 'nro' => '100', 'x_bairro' => 'Centro',
+    ]],
+]));
+
+if ($result->has_error) {
+    return $result->errors;                    // 422: ['nfse_parties.0.cep' => [...]]
+}
+
+$result->isAccepted();                         // true: 201, emissão em andamento
+$result->nfse->public_id;</pre>
+</div>
+<p>
+  <code>201</code> quer dizer aceita, não autorizada. O desfecho chega pelo webhook
+  <code>nfse.authorized</code> ou <code>nfse.rejected</code> (veja <a href="#async">Operações assíncronas</a>).
+</p>
+
+<h2 id="structure">Estrutura do corpo</h2>
+<p>
+  A raiz são os campos da DPS (serviço, valores e tributação). Cada grupo do XML que pode faltar ou
+  se repetir é uma propriedade própria: <strong>objeto</strong> quando ocorre uma vez,
+  <strong>lista</strong> quando se repete. Obrigatórios na raiz: <code>issuer_id</code>,
+  <code>reference</code>, <code>tp_amb</code>, <code>serie</code>, <code>d_compet</code>,
+  <code>c_trib_nac</code>, <code>x_desc_serv</code> e <code>v_serv</code>.
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Propriedade</th><th>Forma</th><th>Conteúdo</th></tr></thead>
+<tbody>
+<tr><td><code>nfse_parties</code></td><td>lista, até 3</td><td>Tomador, intermediário e destinatário (<code>FiscalNfseSdkNfsePartyCreateDto</code>)</td></tr>
+<tr><td><code>nfse_items</code></td><td>lista, até 1.000</td><td>Detalhamento informativo do serviço (não vai ao XML)</td></tr>
+<tr><td><code>nfse_ibs_cbs</code></td><td>objeto</td><td>Grupo IBS/CBS da reforma tributária</td></tr>
+<tr><td><code>nfse_foreign_trade</code></td><td>objeto</td><td>Comércio exterior</td></tr>
+<tr><td><code>nfse_construction</code></td><td>objeto</td><td>Obra (código da obra, CIB ou endereço)</td></tr>
+<tr><td><code>nfse_event_activity</code></td><td>objeto</td><td>Atividade de evento</td></tr>
+<tr><td><code>nfse_order_items</code></td><td>lista, até 99</td><td>Itens do pedido do tomador</td></tr>
+<tr><td><code>nfse_referenced_documents</code></td><td>lista, até 99</td><td>NFS-e referenciadas</td></tr>
+<tr><td><code>nfse_bc_adjustment_documents</code></td><td>lista, até 1.000</td><td>Documentos do ajuste da base de cálculo</td></tr>
+<tr><td><code>nfse_real_estate_units</code></td><td>lista, até 99</td><td>Unidades imobiliárias</td></tr>
+<tr><td><code>nfse_movable_assets</code></td><td>lista, até 1.000</td><td>Bens móveis</td></tr>
+<tr><td><code>nfse_condominium_charges</code> · <code>nfse_condominium_discounts</code></td><td>listas, até 20 · 10</td><td>Cobranças e descontos de condomínio</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Cada propriedade dos DTOs traz no docblock a tag do leiaute e a regra (<code>[cTribNac] Código de
+  tributação nacional (tabela oficial).</code>). O autocomplete do editor vira a referência dos
+  campos.
+</p>
+
+<h3 id="parties">As partes</h3>
+<p>
+  O prestador não vai no corpo: a API usa o cadastro do emitente. Em <code>nfse_parties</code>
+  entram as outras partes, cada uma com um <code>role</code>
+  (<code>FiscalNfseSdkNfsePartyRoleEnum</code>).
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th><code>role</code></th><th>Quando</th></tr></thead>
+<tbody>
+<tr><td><code>TAKER</code></td><td>Tomador do serviço.</td></tr>
+<tr><td><code>INTERMEDIARY</code></td><td>Intermediário, quando houver.</td></tr>
+<tr><td><code>RECIPIENT</code></td><td>Destinatário diferente do tomador. Exige <code>ind_dest = 1</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Identificação: <code>cnpj</code>, <code>cpf</code> ou, no exterior, <code>nif</code> (ou
+  <code>c_nao_nif</code>). Endereço nacional com <code>c_mun</code> e <code>cep</code>, ou
+  estrangeiro com <code>c_pais</code>, <code>c_end_post</code>, <code>x_cidade</code> e
+  <code>x_est_prov_reg</code>. Mais <code>x_lgr</code>, <code>nro</code>, <code>x_bairro</code>,
+  <code>fone</code> e <code>email</code>.
+</p>
+
+<h3 id="service">Serviço e local</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Campo</th><th>Regra</th></tr></thead>
+<tbody>
+<tr><td><code>d_compet</code></td><td>Competência, <code>AAAA-MM-DD</code>, na data local do emitente. Não pode ser depois da emissão.</td></tr>
+<tr><td><code>c_loc_prestacao</code> · <code>c_pais_prestacao</code></td><td>Município (IBGE) ou país (ISO2) da prestação. Um ou outro.</td></tr>
+<tr><td><code>c_trib_nac</code></td><td>Obrigatório, 6 dígitos, da Lista Nacional de Serviços.</td></tr>
+<tr><td><code>c_trib_mun</code></td><td>3 caracteres, só se o município exige.</td></tr>
+<tr><td><code>c_nbs</code></td><td>NBS com 9 dígitos. Necessário com IBS/CBS e comércio exterior.</td></tr>
+<tr><td><code>x_desc_serv</code></td><td>Obrigatório, até 2.000. Aceita quebra de linha.</td></tr>
+<tr><td><code>x_ped</code> · <code>doc_ref</code> · <code>id_doc_tec</code> · <code>x_inf_comp</code></td><td>Pedido do tomador, documento de referência, ART/RRT e informações complementares.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="values">Valores e tributação</h3>
+<p>
+  Decimais aceitam <code>int</code>, <code>float</code> ou <code>string</code> e vão à API como
+  string com 2 casas. Casa a mais é recusada, nunca arredondada.
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Campos</th><th>Conteúdo</th></tr></thead>
+<tbody>
+<tr><td><code>v_serv</code> · <code>v_receb</code></td><td>Valor do serviço (obrigatório) e valor recebido pelo intermediário.</td></tr>
+<tr><td><code>v_desc_incond</code> · <code>v_desc_cond</code></td><td>Descontos incondicionado e condicionado.</td></tr>
+<tr><td><code>trib_issqn</code> · <code>tp_ret_issqn</code> · <code>p_aliq</code></td><td>Tributação do ISSQN, retenção e alíquota (só quando o município não parametrizou).</td></tr>
+<tr><td><code>tp_imunidade</code> · <code>exig_susp_*</code> · <code>bm_*</code></td><td>Imunidade, exigibilidade suspensa e benefício municipal.</td></tr>
+<tr><td><code>p_ajuste_bc_issqn</code> · <code>v_ajuste_bc_issqn</code></td><td>Ajuste da base de cálculo do ISSQN (um ou outro).</td></tr>
+<tr><td><code>pis_cofins_cst</code> · <code>v_pis</code> · <code>v_cofins</code>...</td><td>PIS/COFINS próprios.</td></tr>
+<tr><td><code>tp_ret_pis_cofins</code> · <code>v_ret_cp</code> · <code>v_ret_irrf</code> · <code>v_ret_csll</code></td><td>Retenções federais.</td></tr>
+<tr><td><code>tot_trib_mode</code> + <code>v_tot_trib_*</code> / <code>p_tot_trib_*</code> / <code>p_tot_trib_sn</code></td><td>Total aproximado de tributos: <code>VALUE</code>, <code>PERCENT</code>, <code>SN_PERCENT</code> ou <code>NONE</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout note">
+  <span class="ico">i</span>
+  <div class="body">
+    <span class="t">ME/EPP do Simples</span>
+    <p>
+      Emitente ME/EPP informa o total de tributos pelo percentual do Simples:
+      <code>tot_trib_mode = SN_PERCENT</code> com <code>p_tot_trib_sn</code>. Sem isso, a API
+      responde 422 <code>FNS-3002</code> e não gasta o número da DPS. O <code>SN_PERCENT</code> só
+      vale para ME/EPP.
+    </p>
+  </div>
+</div>
+<p>
+  Para conferir alíquota do ISS, código de serviço e IBS/CBS antes de emitir, use as
+  <a href="#tax-tables">Tabelas de referência</a>.
+</p>
+
+<h3 id="items">Itens (detalhamento)</h3>
+<div class="code"><pre data-lang="php">'v_serv' => '150.00',
+'nfse_items' => [
+    ['description' => 'Horas de desenvolvimento', 'quantity' => '10', 'unit_price' => '12.5'],
+    ['description' => 'Implantacao', 'quantity' => '1', 'unit_price' => '25.00'],
+],</pre>
+</div>
+<p>
+  A NFS-e não tem itens no leiaute. <code>nfse_items</code> é só para você guardar a composição do
+  valor. Não vai ao XML. Quando enviados, a soma de <code>quantity × unit_price</code> precisa bater
+  com o <code>v_serv</code>, senão a API responde 422 <code>FNS-3002</code> em
+  <code>errors.nfse_items</code>.
+</p>
+
+<h2 id="api-fills">O que a API preenche</h2>
+<p>
+  Não envie: dados do prestador (vêm do emitente), <code>dh_emi</code>, id da DPS, município
+  emissor, estado e tudo o que o provedor calcula (base de cálculo, ISSQN, valor líquido, chave e
+  número da NFS-e). O número da DPS também, salvo em série <code>MANUAL</code>.
+</p>
+
+<h2 id="idempotency">Idempotência pela reference</h2>
+<p>
+  A <code>reference</code> é a chave permanente da emissão (até 64 caracteres,
+  <code>A-Z a-z 0-9 . _ : / -</code>). Use o id do pedido ou da OS no seu sistema. Mesma
+  <code>reference</code>, mesma nota. Depois de um timeout ou de <code>CONNECTION_FAILED</code>,
+  repita a <strong>mesma</strong> chamada sem medo.
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Situação</th><th>Resposta</th></tr></thead>
+<tbody>
+<tr><td>Nota nova</td><td>201</td></tr>
+<tr><td>Mesma <code>reference</code> e mesmo corpo (em processamento ou com desfecho)</td><td>200 com a nota no estado atual, nada é refeito</td></tr>
+<tr><td>Mesma <code>reference</code> de nota <code>REJECTED</code> com corpo corrigido</td><td>201, reenvio com o mesmo número</td></tr>
+<tr><td>Mesma <code>reference</code> sendo gravada agora</td><td>409 <code>FNS-2001</code>. Repita em instantes.</td></tr>
+<tr><td>Mesma <code>reference</code> de nota finalizada, outro conteúdo</td><td>422 <code>FNS-2003</code>. Use outra <code>reference</code>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="preview">Pré-visualizar antes de emitir</h2>
+<div class="code"><pre data-lang="php">$previa = FiscalNfseSdk::nfsePreview($dto);   // o mesmo DTO do nfseCreate()
+
+if ($previa->has_error) {
+    return $previa->errors;                     // 422 com os campos
+}
+
+return response($previa->content, 200, ['Content-Type' => 'application/pdf']);</pre>
+</div>
+<p>
+  Gera o DANFSe "SEM VALOR FISCAL" da nota que o <code>nfseCreate()</code> emitiria. A DPS é
+  montada e validada, mas nada é gravado nem enviado ao provedor. Detalhes em
+  <a href="#documents">XML, DANFSe e linha do tempo</a>.
+</p>
+
+<h2 id="manual-numbering">Numeração: AUTO e MANUAL</h2>
+<p>
+  O modo vem da série do emitente. Em <code>AUTO</code>, a API escolhe o próximo número da DPS.
+  Em <code>MANUAL</code>, você informa o <code>n_dps</code> (1 a 15 dígitos).
+</p>
+<div class="code"><pre data-lang="php">$dto = FiscalNfseSdkNfseCreateDto::from([...$dados, 'n_dps' => $proximoNumeroDoMeuSistema]);</pre>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Situação</th><th>Resposta</th></tr></thead>
+<tbody>
+<tr><td>Série <code>MANUAL</code> sem <code>n_dps</code></td><td>422 <code>FNS-4005</code></td></tr>
+<tr><td>Série <code>AUTO</code> com <code>n_dps</code></td><td>422 <code>FNS-4006</code></td></tr>
+<tr><td>Número já usado por outra nota da série</td><td>409 <code>FNS-5004</code></td></tr>
+<tr><td>Série esgotada</td><td>409 <code>FNS-4004</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  O número da DPS não é o número da NFS-e. O <code>n_nfse</code> e a chave de 50 posições
+  (<code>ch_nfse</code>) são dados pelo provedor na autorização.
+</p>
+
+<h2 id="rejection">Rejeição e reenvio corrigido</h2>
+<p>
+  Nota recusada pelo provedor fica <code>REJECTED</code>, com webhook <code>nfse.rejected</code>, e
+  o número da DPS fica guardado. Corrija os dados e chame <code>nfseCreate()</code> de novo com a
+  <strong>mesma</strong> <code>reference</code>: a API reaproveita a nota e o número. Série e
+  <code>n_dps</code> não mudam no reenvio.
+</p>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkNfseAdviceEnum as Advice;
+use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkNfseStatusEnum;
+
+$nfse = FiscalNfseSdk::nfseFind($nfseId)->nfse;
+
+if ($nfse->statusEnum() === FiscalNfseSdkNfseStatusEnum::REJECTED) {
+    $codigo = $nfse->provider_result?->code;       // ex.: E0015
+    $motivo = $nfse->provider_result?->message ?? $nfse->last_error;
+
+    if ($nfse->provider_result?->adviceEnum() === Advice::FIX_INPUT) {
+        // corrigir os dados e reenviar com a mesma reference
+    }
+}
+
+FiscalNfseSdk::nfseCreate(FiscalNfseSdkNfseCreateDto::from($dadosCorrigidos)); // mesma reference → 201</pre>
+</div>
+<p>Desistindo da nota, use <code>nfseDiscard()</code> (veja <a href="#events">Cancelar, substituir, sync e descarte</a>).</p>
+
+<h2 id="issuing-errors">Respostas da emissão</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>HTTP</th><th>Código</th><th>Quando</th></tr></thead>
+<tbody>
+<tr><td>201</td><td>—</td><td>Aceita (nota nova ou reenvio corrigido de rejeitada)</td></tr>
+<tr><td>200</td><td>—</td><td>Repetição: mesma <code>reference</code> e mesmo corpo. A nota volta no estado atual, em processamento ou com desfecho.</td></tr>
+<tr><td>422</td><td><code>FNS-3001</code></td><td>Formato inválido</td></tr>
+<tr><td>422</td><td><code>FNS-3002</code></td><td>Emitente inexistente ou regra fiscal violada (soma dos itens, total de tributos, município que não emite pelo Ambiente Nacional para o regime normal). Nada foi enviado.</td></tr>
+<tr><td>422</td><td><code>FNS-2003</code></td><td><code>reference</code> de nota finalizada com outro conteúdo</td></tr>
+<tr><td>409</td><td><code>FNS-2001</code></td><td>Mesma <code>reference</code> sendo gravada agora. Repita.</td></tr>
+<tr><td>409</td><td><code>FNS-4001</code> · <code>FNS-4002</code></td><td>Emitente não pronto no ambiente (certificado, série ativa) · certificado vencido</td></tr>
+<tr><td>503</td><td><code>FNS-6001</code></td><td>Não deu para confirmar o convênio do município agora. Tente em instantes.</td></tr>
+</tbody>
+</table>
+</div>
+</article>

@@ -1,0 +1,120 @@
+<article>
+<h1>Montando os DTOs</h1>
+<p class="subtitle">
+  Os DTOs de entrada são do <strong>PzDto</strong>: propriedades públicas tipadas, cast
+  automático e validação por atributo. Monte com <code>from()</code> a partir de um array (o
+  caminho mais comum) ou com <code>new</code> e atribuição.
+</p>
+
+<h2 id="from">Com from()</h2>
+<p>
+  <code>from()</code> aceita array, JSON, <code>stdClass</code>, outro DTO ou um Model do
+  Eloquent. Converte cada valor para o tipo declarado e desce nos aninhados:
+</p>
+<div class="code"><pre data-lang="php">$dto = FiscalNfseSdkNfseCreateDto::from([
+    'tp_amb' => '2',                       // vira FiscalNfseSdkTpAmbEnum::HOMOLOGATION
+    'serie' => '1',                        // vira int 1
+    'nfse_ibs_cbs' => [ /* ... */ ],       // vira FiscalNfseSdkNfseIbsCbsCreateDto
+    'nfse_parties' => [['role' => 'TAKER']], // vira array de FiscalNfseSdkNfsePartyCreateDto
+]);</pre>
+</div>
+<p>
+  Valor que não converte ou que fere uma regra lança <code>PzDtoValidationException</code>, com
+  <strong>todos</strong> os erros de uma vez, no caminho do campo:
+</p>
+<div class="code"><pre data-lang="php">use Puzl\PzDto\Exceptions\PzDtoValidationException;
+
+try {
+    $dto = FiscalNfseSdkNfseCreateDto::from($dados);
+} catch (PzDtoValidationException $e) {
+    $e->errors();
+    // ['reference' => ['...'], 'v_serv' => ['...'], 'nfse_parties.0.cep' => ['...']]
+}</pre>
+</div>
+
+<h2 id="new">Com new e atribuição</h2>
+<p>
+  Todas as propriedades têm default (<code>null</code> ou <code>[]</code>), então o DTO pode ser
+  montado aos poucos. Aqui nada é validado na hora. O SDK valida antes de enviar:
+</p>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkNfsePartyRoleEnum;
+use Puzl\FiscalNfseSdk\Features\NfseCreate\Dtos\FiscalNfseSdkNfsePartyCreateDto;
+
+$tomador = new FiscalNfseSdkNfsePartyCreateDto();
+$tomador->role = FiscalNfseSdkNfsePartyRoleEnum::TAKER;
+$tomador->cnpj = $cliente->cnpj;
+$tomador->x_nome = $cliente->razao_social;
+
+$dto->nfse_parties[] = $tomador;</pre>
+</div>
+<p>
+  Se algo estiver errado, a chamada devolve <code>has_error</code> com o código
+  <code>FNS-3001</code> e os <code>errors</code> por campo, <strong>sem ir à rede</strong>. Para
+  checar antes: <code>$dto->validationErrors()</code> devolve o mesmo mapa, sem lançar.
+</p>
+
+<h2 id="rules">O que é validado</h2>
+<p>
+  Os DTOs da NFS-e são gerados a partir das regras do <code>NfseCreateRequest</code> da API, campo
+  a campo: obrigatoriedade (inclusive dentro de grupos opcionais), tamanho, formato
+  (<code>regex</code>), faixa numérica, data e domínio (enum). O que passa no SDK chega válido à
+  API.
+</p>
+<div class="callout note">
+  <span class="ico">i</span>
+  <div class="body">
+    <span class="t">O que só a API sabe</span>
+    <p>
+      Unicidade (CNPJ já cadastrado), existência do emitente e regras que cruzam o cadastro
+      (regime do emitente × provedor × município, série e numeração) dependem da API. Regras
+      fiscais do leiaute são do provedor. Elas voltam da API: 422 na chamada, ou a nota
+      <code>REJECTED</code> com o motivo em <code>provider_result</code> e
+      <code>last_error</code>.
+    </p>
+  </div>
+</div>
+
+<h2 id="decimals">Decimais</h2>
+<p>
+  A API recebe todo valor decimal como string numa escala fixa (<code>v_serv</code>: até 13
+  inteiros e 2 casas, <code>p_aliq</code>: 2 casas, <code>quantity</code> e
+  <code>unit_price</code> dos itens: 4 casas). No SDK esses
+  campos aceitam <code>int</code>, <code>float</code> ou <code>string</code>:
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Você manda</th><th>Vai para a API</th></tr></thead>
+<tbody>
+<tr><td><code>150</code></td><td><code>"150"</code></td></tr>
+<tr><td><code>150.5</code></td><td><code>"150.5"</code></td></tr>
+<tr><td><code>"1500.00"</code></td><td><code>"1500.00"</code></td></tr>
+<tr><td><code>0.1 + 0.2</code></td><td><code>"0.3"</code> (sobra de ponto flutuante tolerada)</td></tr>
+<tr><td><code>1.234</code> num campo de 2 casas</td><td>recusado. O SDK não arredonda valor fiscal.</td></tr>
+<tr><td><code>"10,50"</code> ou <code>-1</code></td><td>recusado. Sem vírgula, sem sinal.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="enums">Enums</h2>
+<p>
+  Campos de domínio são enums (<code>FiscalNfseSdkNfseTribIssqnEnum</code>, <code>FiscalNfseSdkNfsePartyRoleEnum</code>...).
+  No <code>from()</code>, o valor da API (<code>'1'</code>, <code>'TAKER'</code>) ou o próprio enum servem. Na
+  atribuição direta, use o enum. Cada enum tem <code>label()</code> com o rótulo em português.
+</p>
+
+<h2 id="payload">O que vai no corpo</h2>
+<p>
+  <code>$dto->toPayload()</code> mostra exatamente o que o SDK envia: enums viram o valor,
+  decimais viram string, aninhados descem, e <strong>campos <code>null</code> e listas vazias
+  ficam de fora</strong>. Para a API, ausente e nulo são a mesma coisa, e o corpo mínimo mantém
+  estável o hash de idempotência da emissão.
+</p>
+
+<h2 id="log">Log sem segredo</h2>
+<p>
+  <code>toArray()</code>/<code>toJson()</code> costumam terminar em log. Por isso o DTO do
+  certificado mascara PFX e senha, o de verificação de webhook mascara a assinatura e o
+  resultado de arquivo mostra só o tamanho do conteúdo. O valor real continua nas
+  propriedades.
+</p>
+</article>

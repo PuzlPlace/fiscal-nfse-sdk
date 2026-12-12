@@ -1,0 +1,95 @@
+<article>
+<h1>Métodos do SDK</h1>
+<p class="subtitle">
+  Os 31 métodos do contrato <code>FiscalNfseSdkClientInterface</code>, também disponíveis na facade
+  <code>FiscalNfseSdk</code>. Todos devolvem um DTO de resultado e nenhum lança exceção por falha da API.
+</p>
+
+<h2 id="issuers">Emitentes</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>issuerUpsert(FiscalNfseSdkIssuerUpsertDto $input): FiscalNfseSdkIssuerResultDto</code></td><td>Cria (201) ou atualiza (200) pelo CNPJ/CPF. Na atualização, só o informado muda. <code>wasCreated()</code>.</td></tr>
+<tr><td><code>issuerList(?FiscalNfseSdkIssuerListFilterDto $filter = null): FiscalNfseSdkIssuerPageResultDto</code></td><td><code>GET /configuration/issuers</code></td></tr>
+<tr><td><code>issuerFind(string $publicId): FiscalNfseSdkIssuerResultDto</code></td><td><code>GET /configuration/issuers/{id}</code></td></tr>
+<tr><td><code>issuerDelete(string $publicId): FiscalNfseSdkResultDto</code></td><td><code>DELETE</code> → 204. Só sem nota emitida (com nota, 406).</td></tr>
+<tr><td><code>issuerCertificateUpsert(string $issuerPublicId, FiscalNfseSdkIssuerCertificateUpsertDto $input): FiscalNfseSdkIssuerCertificateResultDto</code></td><td>Garante o certificado A1 ativo: 200 se já é, 201 se enviou.</td></tr>
+<tr><td><code>issuerCertificateFind(string $issuerPublicId, int $certificateId): FiscalNfseSdkIssuerCertificateResultDto</code></td><td><code>GET .../certificates/{id}</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="nfse">NFS-e</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>nfseCreate(FiscalNfseSdkNfseCreateDto $input): FiscalNfseSdkNfseResultDto</code></td><td><code>POST /fiscal/nfses</code> → 201 (200 na repetição, com a nota no estado atual). Idempotente pela <code>reference</code>.</td></tr>
+<tr><td><code>nfseList(?FiscalNfseSdkNfseListFilterDto $filter = null): FiscalNfseSdkNfsePageResultDto</code></td><td><code>GET /fiscal/nfses</code> (cursor, da mais nova para a mais antiga)</td></tr>
+<tr><td><code>nfseFind(string $publicId, FiscalNfseSdkNfseIncludeEnum ...$include): FiscalNfseSdkNfseResultDto</code></td><td><code>GET /fiscal/nfses/{id}?include=</code>. Itens e eventos só vêm quando pedidos.</td></tr>
+<tr><td><code>nfseSync(string $publicId): FiscalNfseSdkNfseResultDto</code></td><td><code>POST .../sync</code> → 202. Retoma ou confere a nota no provedor. Não chame em laço.</td></tr>
+<tr><td><code>nfseCancel(string $publicId, FiscalNfseSdkNfseCancelDto $input): FiscalNfseSdkNfseEventResultDto</code></td><td><code>POST .../cancel</code> → 202 em andamento / 200 desfecho conhecido. Devolve o <strong>evento</strong> (<code>$result->event</code>), não a nota.</td></tr>
+<tr><td><code>nfseSubstitute(string $publicId, FiscalNfseSdkNfseSubstituteDto $input): FiscalNfseSdkNfseResultDto</code></td><td><code>POST .../substitute</code> → 201 / 200. Emite a substituta e devolve a <strong>nova</strong> nota. Provedor sem substituição → 422 <code>FNS-5002</code>.</td></tr>
+<tr><td><code>nfseDiscard(string $publicId): FiscalNfseSdkNfseResultDto</code></td><td><code>POST .../discard</code> → 200. Só <code>PENDING</code> ou <code>REJECTED</code>. O número da DPS fica sem uso.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="documents">Documentos</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>nfseXml(string $publicId): FiscalNfseSdkFileResultDto</code></td><td><code>GET .../xml</code>. A NFS-e gerada ou, sem ela, a última DPS assinada, byte a byte.</td></tr>
+<tr><td><code>nfseDanfse(string $publicId): FiscalNfseSdkFileResultDto</code></td><td><code>GET .../danfse</code>. PDF com a marca de cancelada ou substituída quando for o caso.</td></tr>
+<tr><td><code>nfsePreview(FiscalNfseSdkNfseCreateDto $input): FiscalNfseSdkFileResultDto</code></td><td><code>POST /fiscal/nfses/preview</code> → 200. DANFSe sem valor fiscal do mesmo corpo da emissão. Nada é gravado.</td></tr>
+<tr><td><code>nfseEventList(string $nfsePublicId): FiscalNfseSdkNfseEventListResultDto</code></td><td><code>GET .../events</code>. Cancelamento, substituição e ofícios do município.</td></tr>
+<tr><td><code>nfseEventXml(string $nfsePublicId, string $eventPublicId): FiscalNfseSdkFileResultDto</code></td><td><code>GET .../events/{id}/xml</code>. O evento registrado ou, sem ele, o pedido assinado.</td></tr>
+<tr><td><code>nfseTimeline(string $publicId): FiscalNfseSdkNfseTimelineResultDto</code></td><td><code>GET .../timeline</code> (mais recente primeiro)</td></tr>
+<tr><td><code>nfseTimelineXml(string $publicId, int $xmlLogId): FiscalNfseSdkFileResultDto</code></td><td><code>GET .../timeline/xml/{xml_log_id}</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="tax-tables">Tabelas de referência</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>taxReferenceVersions(): FiscalNfseSdkTaxReferenceVersionsResultDto</code></td><td><code>GET /tax-reference/versions</code></td></tr>
+<tr><td><code>taxReferenceResolve(FiscalNfseSdkTaxReferenceResolveDto $input): FiscalNfseSdkTaxReferenceResolveResultDto</code></td><td><code>POST /tax-reference/resolve</code> (até 500 itens). IBS/CBS e dados do serviço.</td></tr>
+<tr><td><code>taxReferenceList(FiscalNfseSdkTaxReferenceDatasetEnum|string $dataset, ?FiscalNfseSdkTaxReferenceListFilterDto $filter = null): FiscalNfseSdkTaxReferencePageResultDto</code></td><td><code>GET /tax-reference/{dataset}</code></td></tr>
+<tr><td><code>taxReferenceMunicipalAgreement(FiscalNfseSdkTaxReferenceMunicipalAgreementFindDto $input): FiscalNfseSdkTaxReferenceMunicipalAgreementResultDto</code></td><td><code>GET /tax-reference/municipal-agreements</code>. Convênio do município com o Emissor Nacional.</td></tr>
+<tr><td><code>taxReferenceMunicipalParameter(FiscalNfseSdkTaxReferenceMunicipalParameterFindDto $input): FiscalNfseSdkTaxReferenceMunicipalParameterResultDto</code></td><td><code>GET /tax-reference/municipal-parameters</code>. Alíquota do ISS e benefícios do serviço no município, numa competência.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="webhooks">Webhooks</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>webhookEventList(?FiscalNfseSdkWebhookEventListFilterDto $filter = null): FiscalNfseSdkWebhookEventPageResultDto</code></td><td><code>GET /fiscal/webhook-events</code></td></tr>
+<tr><td><code>webhookEventTest(): FiscalNfseSdkWebhookTestResultDto</code></td><td><code>POST /fiscal/webhook-events/test</code></td></tr>
+<tr><td><code>webhookEventRedeliver(string $publicId): FiscalNfseSdkWebhookEventResultDto</code></td><td><code>POST .../{id}/redeliver</code> → 202</td></tr>
+<tr><td><code>webhookEventVerify(FiscalNfseSdkWebhookEventVerifyDto $input): FiscalNfseSdkWebhookEventVerifyResultDto</code></td><td>Local, sem HTTP. Exige <code>webhook_secret</code>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="general">Geral</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>isConfigured(): bool</code></td><td>URL e token preenchidos? Sem HTTP, sem exceção.</td></tr>
+<tr><td><code>withActor(?string $id, ?string $name): static</code></td><td>Cópia do client que envia <code>X-Actor-Id</code>/<code>X-Actor-Name</code> em toda chamada. A instância original não muda.</td></tr>
+<tr><td><code>FiscalNfseSdkClientFactory::make(array $config, ?Closure $requestFactory = null): FiscalNfseSdkClientInterface</code></td><td>Cria o client fora do Laravel.</td></tr>
+<tr><td><code>FiscalNfseSdk::fake(): FiscalNfseSdkClientFake</code></td><td>Ver <a href="#fake">FiscalNfseSdk::fake()</a>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="routes">Todas as rotas são autenticadas</h2>
+<p>
+  Toda chamada leva <code>Authorization: Bearer {FISCAL_NFSE_API_TOKEN}</code>. Sem token → 401
+  <code>FNS-1001</code>. Token errado → 401 <code>FNS-1002</code> (e falhas repetidas bloqueiam o IP
+  por um minuto, 429 <code>FNS-1006</code>). O limite de requisições é por token, 300/min por padrão.
+</p>
+</article>

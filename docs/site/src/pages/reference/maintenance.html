@@ -1,0 +1,136 @@
+<article>
+<h1>Manutenção do SDK</h1>
+<p class="subtitle">
+  Para quem mexe no próprio pacote. O espelho do contrato da API (enums e DTOs da NFS-e, perto de
+  110 arquivos) é <strong>gerado</strong>. Gateways, resultados, filtros, upserts e o fake são
+  código normal.
+</p>
+
+<h2 id="generated">O que é gerado</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Gerado (não edite à mão)</th><th>Escrito à mão</th></tr></thead>
+<tbody>
+<tr><td><code>src/Enum/*Enum.php</code> (exceto <code>ErrorCode</code>, <code>NfseInclude</code> e <code>NfseCancelReason</code>)</td><td><code>Support/</code>, <code>Contract/</code>, <code>FiscalNfseSdkClient</code>, <code>Factory/</code>, <code>Laravel/</code>, <code>Testing/</code></td></tr>
+<tr><td>DTOs de entrada da emissão (<code>Features/NfseCreate/Dtos/*CreateDto</code>)</td><td>Gateways (<code>Features/*/Gateways</code>)</td></tr>
+<tr><td>DTOs de resposta (<code>Features/Shared/Dtos/{Nfse,NfseEvent,Issuer,Webhook}</code>, os itens de listagem, a linha do tempo, o teste de webhook e as tabelas de referência)</td><td>DTOs de entrada pequenos (cancelar, substituir, filtros, emitente, certificado, consultas de referência), dados tipados dos webhooks <code>certificate.*</code> e <code>provider.*</code>, resultados e paginação</td></tr>
+</tbody>
+</table>
+</div>
+<p>Todo arquivo gerado leva "Gerado por tools/sync/generate.py ... não edite à mão" no docblock.</p>
+
+<h2 id="synchronize">Sincronizar com a API</h2>
+<p>
+  Quando o Fiscal-nfse muda (campo novo, regra nova, enum novo), rode o <code>sync.sh</code> da raiz
+  do SDK (ou <code>composer sync</code>). Ele roda os dumpers, grava os snapshots em
+  <code>tools/sync/snapshot/</code> e chama o <code>generate.py</code>. O caminho do fiscal-nfse vem
+  de <code>FISCAL_NFSE_PATH</code> (padrão <code>../fiscal-nfse</code>).
+</p>
+<div class="code"><pre data-lang="sh"># do SDK, com o fiscal-nfse ao lado (../fiscal-nfse) e PHP enxergando os dois
+tools/sync/sync.sh
+
+# PHP só dentro de um container? aponte o comando:
+PHP="docker exec -i -w /var/www/puzl/fiscal-nfse-sdk laradock-workspace-1 php" tools/sync/sync.sh
+
+composer test
+git diff tools/sync/snapshot   # o que mudou no contrato, campo a campo</pre>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Etapa</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>dump_columns.py</code></td><td>Lê os <code>->comment()</code> das migrations do fiscal-nfse (<code>[bensMoveis/cNCMBemMovel]</code>), que documentam cada campo com a tag do leiaute. Grava <code>columns.json</code>.</td></tr>
+<tr><td><code>dump_rules.php</code></td><td>Sobe o fiscal-nfse e exporta as regras de validação do <code>NfseCreateRequest</code>. Grava <code>nfse_create_rules.json</code>.</td></tr>
+<tr><td><code>dump_dtos.php</code></td><td>Percorre os DTOs por reflexão (campos, tipos, aninhamento, docblocks). O <code>NfseCreateDto</code> vai para <code>nfse_create_dtos.json</code>. Os de saída (nota, lista, eventos, linha do tempo, emitente, webhook, tabelas de referência) vão para <code>view_dtos.json</code>.</td></tr>
+<tr><td><code>dump_enums.php</code></td><td>Exporta os enums que os DTOs usam (a lista vem de <code>generate.py --list-enums</code>): casos, valores, rótulos. Grava <code>enums.json</code>.</td></tr>
+<tr><td><code>generate.py</code></td><td>Lê o <code>snapshot/*.json</code> e reescreve <code>src/</code>. Roda sem PHP e é determinístico.</td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Os snapshots são versionados (<code>columns.json</code>, <code>enums.json</code>,
+  <code>nfse_create_dtos.json</code>, <code>nfse_create_rules.json</code> e
+  <code>view_dtos.json</code>). O diff deles no PR mostra exatamente o que mudou no contrato da API.
+  <code>python3 tools/sync/generate.py --check</code> não escreve nada e falha se <code>src/</code>
+  não bate com o snapshot. Roda no CI e no <code>PackageBootstrapTest</code>.
+</p>
+
+<h2 id="generation">Como o gerador traduz</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Regra da API</th><th>No DTO gerado</th></tr></thead>
+<tbody>
+<tr><td><code>required</code> / <code>required_with:grupo</code></td><td><code>#[PzRequired]</code></td></tr>
+<tr><td><code>max:N</code>, <code>min:N</code>, <code>size:N</code> em string</td><td><code>#[PzLength(...)]</code></td></tr>
+<tr><td><code>integer</code> + <code>min</code>/<code>max</code></td><td><code>?int</code> + <code>#[PzMin]</code>, <code>#[PzMax]</code></td></tr>
+<tr><td><code>regex:/^\d{1,13}(\.\d{1,2})?$/</code></td><td><code>int|float|string|null</code> + <code>#[FiscalNfseSdkDecimal(13, 2)]</code></td></tr>
+<tr><td>outro <code>regex</code></td><td><code>#[PzMatches('...')]</code></td></tr>
+<tr><td><code>Rule::enum(X)</code></td><td>propriedade do enum espelho (<code>except</code> vira <code>#[PzIn]</code>)</td></tr>
+<tr><td><code>date_format:Y-m-d</code></td><td><code>#[PzIsDateString(PzIsDateStringFormat::DATE)]</code></td></tr>
+<tr><td><code>date_format:Y-m-d\TH:i:s\Z</code></td><td><code>#[PzMatches]</code> do formato UTC <code>AAAA-MM-DDThh:mm:ssZ</code></td></tr>
+<tr><td><code>ulid</code></td><td><code>#[PzMatches]</code> do ULID</td></tr>
+<tr><td>lista (<code>x.*</code>)</td><td><code>array</code> + <code>#[PzDtoAttribute(Filho::class)]</code>, com <code>#[PzMin]</code>/<code>#[PzMax]</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>
+  Regra que o gerador não sabe traduzir, campo sem regra, regra sem campo ou enum sem descrição
+  <strong>derrubam a geração</strong>. Melhor um erro agora do que um DTO que aceita o que a API recusa.
+</p>
+
+<h2 id="tests">Testes</h2>
+<div class="code"><pre data-lang="sh">composer install
+composer test               # Unit + Features, sem rede
+composer test:integration   # opcional, contra uma API real (somente leitura)
+
+FISCAL_NFSE_IT_BASE_URL=http://fiscal-nfse.test FISCAL_NFSE_IT_TOKEN=... composer test:integration</pre>
+</div>
+<p>
+  A suíte principal roda sem rede: o transporte (<code>PzRequestInterface</code>) é falsificado, e
+  tudo do SDK acima dele roda de verdade. A de integração só lê. Serve para conferir, depois de
+  uma mudança na API, que as respostas reais ainda cabem nos DTOs.
+</p>
+
+<h2 id="documentation">Esta documentação</h2>
+<div class="code"><pre data-lang="sh">python3 docs/site/src/build.py           # monta docs/site/index.html (valida antes)
+python3 docs/site/src/build.py --check   # só valida
+
+cd docs/site &amp;&amp; python3 -m http.server 8777</pre>
+</div>
+<p>
+  Páginas ficam em <code>docs/site/src/pages/&lt;grupo&gt;/&lt;id&gt;.html</code> e são registradas no
+  <code>NAV</code> de <code>template.html</code>. O build falha em link quebrado, âncora
+  inexistente, tag desbalanceada e <code>style=</code> inline.
+</p>
+
+<h2 id="ci">CI</h2>
+<p>
+  O workflow <code>.github/workflows/tests.yml</code> roda em push e pull request para
+  <code>master</code> e <code>production</code>:
+</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Job</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>phpunit</code></td><td>Suítes Unit e Features em PHP 8.1 a 8.4 com Laravel 10, 11 e 12 (PHP 8.1 só com Laravel 10), com <code>--fail-on-skipped</code>. A suíte de integração fica de fora.</td></tr>
+<tr><td><code>generated</code></td><td><code>generate.py --check</code> e <code>build.py --check</code> da documentação.</td></tr>
+<tr><td><code>php-tests</code></td><td>Check único exigido pelo ruleset dos branches. Só passa se os dois acima passarem.</td></tr>
+<tr><td><code>release</code></td><td>Só em push em <code>production</code>, depois do <code>php-tests</code> verde. Cria a tag e a release.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="version">Versões</h2>
+<p>
+  O desenvolvimento entra em <code>master</code>. Para publicar, leve o código para
+  <code>production</code>. Com o CI verde, o job <code>release</code> pega a última tag
+  <code>vX.Y.Z</code>, soma 1 no patch e cria a tag e a release no GitHub, com as notas geradas
+  automaticamente. Sem tag nenhuma, a primeira é <code>v1.0.0</code>. Commit que já tem tag não
+  gera versão nova.
+</p>
+<p>
+  A versão nunca é escrita à mão, nem no <code>composer.json</code>. Para subir minor ou major,
+  crie a tag uma vez (<code>git tag v1.1.0 &amp;&amp; git push origin v1.1.0</code>). Os patches
+  seguintes partem dela.
+</p>
+</article>

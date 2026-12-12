@@ -1,0 +1,68 @@
+<article>
+<h1>Configuração</h1>
+<p class="subtitle">
+  Duas variáveis bastam para falar com a API. A terceira só é necessária para verificar
+  webhooks. Tudo vem do <code>.env</code>, e nada é validado no boot.
+</p>
+
+<h2 id="variables">Variáveis de ambiente</h2>
+<div class="code"><pre data-lang="sh">FISCAL_NFSE_BASE_URL=https://nfse.exemplo.com.br
+FISCAL_NFSE_API_TOKEN=
+FISCAL_NFSE_TIMEOUT=30
+FISCAL_NFSE_CONNECT_TIMEOUT=10
+FISCAL_NFSE_WEBHOOK_SECRET=
+FISCAL_NFSE_WEBHOOK_TOLERANCE=300</pre>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Variável</th><th>Padrão</th><th>Uso</th></tr></thead>
+<tbody>
+<tr><td><code>FISCAL_NFSE_BASE_URL</code></td><td>—</td><td>URL do Fiscal-nfse, <strong>sem</strong> <code>/api</code>. Barra final e <code>/api</code> colados por engano são removidos.</td></tr>
+<tr><td><code>FISCAL_NFSE_API_TOKEN</code></td><td>—</td><td>O <code>NFSE_API_TOKEN</code> do serviço, enviado como <code>Authorization: Bearer</code>. É a única credencial da API.</td></tr>
+<tr><td><code>FISCAL_NFSE_TIMEOUT</code></td><td><code>30</code></td><td>Segundos de leitura e da requisição inteira. O DANFSe e a prévia em PDF são gerados na hora pela API. O resto responde bem abaixo disso.</td></tr>
+<tr><td><code>FISCAL_NFSE_CONNECT_TIMEOUT</code></td><td><code>10</code></td><td>Segundos para abrir a conexão.</td></tr>
+<tr><td><code>FISCAL_NFSE_WEBHOOK_SECRET</code></td><td>—</td><td>O mesmo <code>NFSE_WEBHOOK_SECRET</code> do Fiscal-nfse (<code>whsec_</code> + base64). Só exigido por <code>webhookEventVerify()</code>.</td></tr>
+<tr><td><code>FISCAL_NFSE_WEBHOOK_TOLERANCE</code></td><td><code>300</code></td><td>Diferença máxima, em segundos, entre o <code>webhook-timestamp</code> e o relógio local (proteção contra replay).</td></tr>
+</tbody>
+</table>
+</div>
+<p>Valores numéricos vazios, zero ou inválidos voltam ao padrão — zero no Guzzle seria "sem timeout".</p>
+
+<h2 id="lazy-validation">Validação na primeira chamada</h2>
+<p>
+  Um projeto que instalou o pacote mas ainda não configurou o Fiscal-nfse continua subindo. Faltando
+  algo, a primeira chamada lança <code>FiscalNfseSdkConfigurationException</code> com o nome exato
+  da variável:
+</p>
+<div class="code"><pre data-lang="out">FiscalNfseSdk: a configuração "fiscalnfsesdk.token" está vazia. Defina FISCAL_NFSE_API_TOKEN no .env do projeto.</pre>
+</div>
+<p>Para esconder a emissão de NFS-e enquanto a integração não está pronta, sem capturar exceção:</p>
+<div class="code"><pre data-lang="php">if (! FiscalNfseSdk::isConfigured()) {
+    return; // botão "Emitir NFS-e" fica escondido
+}</pre>
+</div>
+
+<h2 id="outside-laravel">Uso fora do Laravel</h2>
+<p>Scripts, workers e testes sem container usam a fábrica, com as mesmas chaves do arquivo de configuração:</p>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Factory\FiscalNfseSdkClientFactory;
+
+$nfse = FiscalNfseSdkClientFactory::make([
+    'base_url' => 'https://nfse.exemplo.com.br',
+    'token' => getenv('FISCAL_NFSE_API_TOKEN'),
+]);
+
+$nfse->nfseFind($nfseId);</pre>
+</div>
+
+<div class="callout note">
+  <span class="ico">i</span>
+  <div class="body">
+    <span class="t">Um serviço, um token</span>
+    <p>
+      O Fiscal-nfse atende vários emitentes com um único token. O emitente de cada operação vai
+      no próprio DTO (<code>issuer_id</code>), não na configuração — um ERP multiempresa usa
+      uma só instalação do SDK.
+    </p>
+  </div>
+</div>
+</article>

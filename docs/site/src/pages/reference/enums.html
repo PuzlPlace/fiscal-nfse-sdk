@@ -1,0 +1,271 @@
+<article>
+<h1>Enums</h1>
+<p class="subtitle">Os enums do SDK ficam em <code>Puzl\FiscalNfseSdk\Enum</code>. Quase todos são espelhos dos da API, gerados do código dela, com o mesmo nome de case e o mesmo valor. Cada um tem <code>label()</code> com o rótulo em português (o <code>FiscalNfseSdkNfseIncludeEnum</code> é a exceção). Abaixo, os de uso direto. Os campos fiscais da nota estão na <a href="#enums/fiscal-enums">última seção</a>, e os códigos de erro em <a href="#errors">Códigos de erro</a>.</p>
+<p>Nos DTOs de resposta, campo de enum chega como string (o valor cru da API) e tem um <code>*Enum()</code> que devolve o enum, ou <code>null</code> para um valor que esta versão do SDK ainda não conhece.</p>
+<h2 id="states">Nota e eventos</h2>
+<h3 id="nfse-status">FiscalNfseSdkNfseStatusEnum</h3>
+<p>Estado da NFS-e na API: <code>PENDING → SIGNED → SENT → AUTHORIZED | REJECTED</code>, mais cancelamento, substituição, bloqueio por ofício e descarte.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>PENDING</code></td><td><code>PENDING</code></td><td>Pendente (numerada, aguardando o envio)</td></tr>
+<tr><td><code>SIGNED</code></td><td><code>SIGNED</code></td><td>DPS assinada, ainda não transmitida</td></tr>
+<tr><td><code>SENT</code></td><td><code>SENT</code></td><td>Transmitida ao provedor</td></tr>
+<tr><td><code>IN_QUERY</code></td><td><code>IN_QUERY</code></td><td>Em consulta (sem retorno conclusivo do provedor)</td></tr>
+<tr><td><code>AUTHORIZED</code></td><td><code>AUTHORIZED</code></td><td>Autorizada</td></tr>
+<tr><td><code>REJECTED</code></td><td><code>REJECTED</code></td><td>Rejeitada</td></tr>
+<tr><td><code>DISCARDED</code></td><td><code>DISCARDED</code></td><td>Descartada (desistência, o número fica sem uso)</td></tr>
+<tr><td><code>CANCELED</code></td><td><code>CANCELED</code></td><td>Cancelada</td></tr>
+<tr><td><code>SUBSTITUTED</code></td><td><code>SUBSTITUTED</code></td><td>Substituída</td></tr>
+<tr><td><code>BLOCKED</code></td><td><code>BLOCKED</code></td><td>Bloqueada por ofício</td></tr>
+</tbody></table></div>
+<h3 id="nfse-event-type">FiscalNfseSdkNfseEventTypeEnum</h3>
+<p>Tipo de evento da NFS-e (<code>tpEvento</code>) que a API registra ou recebe do Ambiente Nacional.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>CANCELLATION</code></td><td><code>101101</code></td><td>Cancelamento</td></tr>
+<tr><td><code>CANCELLATION_ANALYSIS</code></td><td><code>101103</code></td><td>Solicitação de análise fiscal para cancelamento</td></tr>
+<tr><td><code>SUBSTITUTION_CANCELLATION</code></td><td><code>105102</code></td><td>Cancelamento por substituição</td></tr>
+<tr><td><code>CANCELLATION_ANALYSIS_GRANTED</code></td><td><code>105104</code></td><td>Análise fiscal de cancelamento deferida</td></tr>
+<tr><td><code>CANCELLATION_ANALYSIS_DENIED</code></td><td><code>105105</code></td><td>Análise fiscal de cancelamento indeferida</td></tr>
+<tr><td><code>PROVIDER_CONFIRMATION</code></td><td><code>202201</code></td><td>Confirmação do prestador</td></tr>
+<tr><td><code>PROVIDER_REJECTION</code></td><td><code>202205</code></td><td>Rejeição do prestador</td></tr>
+<tr><td><code>TAKER_CONFIRMATION</code></td><td><code>203202</code></td><td>Confirmação do tomador</td></tr>
+<tr><td><code>TAKER_REJECTION</code></td><td><code>203206</code></td><td>Rejeição do tomador</td></tr>
+<tr><td><code>INTERMEDIARY_CONFIRMATION</code></td><td><code>204203</code></td><td>Confirmação do intermediário</td></tr>
+<tr><td><code>INTERMEDIARY_REJECTION</code></td><td><code>204207</code></td><td>Rejeição do intermediário</td></tr>
+<tr><td><code>TACIT_CONFIRMATION</code></td><td><code>205204</code></td><td>Confirmação tácita</td></tr>
+<tr><td><code>REJECTION_ANNULMENT</code></td><td><code>205208</code></td><td>Anulação da rejeição</td></tr>
+<tr><td><code>OFFICIAL_CANCELLATION</code></td><td><code>305101</code></td><td>Cancelamento por ofício</td></tr>
+<tr><td><code>OFFICIAL_BLOCK</code></td><td><code>305102</code></td><td>Bloqueio por ofício</td></tr>
+<tr><td><code>OFFICIAL_UNBLOCK</code></td><td><code>305103</code></td><td>Desbloqueio por ofício</td></tr>
+</tbody></table></div>
+<h3 id="nfse-event-status">FiscalNfseSdkNfseEventStatusEnum</h3>
+<p>Estado de um evento da NFS-e (cancelamento, cancelamento por substituição, ofícios).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>PENDING</code></td><td><code>PENDING</code></td><td>Pendente (aguardando o envio)</td></tr>
+<tr><td><code>SENT</code></td><td><code>SENT</code></td><td>Transmitido ao provedor</td></tr>
+<tr><td><code>REGISTERED</code></td><td><code>REGISTERED</code></td><td>Registrado</td></tr>
+<tr><td><code>REJECTED</code></td><td><code>REJECTED</code></td><td>Rejeitado</td></tr>
+</tbody></table></div>
+<h3 id="nfse-event-origin">FiscalNfseSdkNfseEventOriginEnum</h3>
+<p>Quem originou o evento: o integrador, pela API, ou o Ambiente Nacional (evento recebido).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>OWN</code></td><td><code>OWN</code></td><td>Pedido feito pela API</td></tr>
+<tr><td><code>RECEIVED</code></td><td><code>RECEIVED</code></td><td>Evento de terceiro lido na consulta de eventos</td></tr>
+</tbody></table></div>
+<h3 id="nfse-cancel-reason">FiscalNfseSdkNfseCancelReasonEnum</h3>
+<p>Motivo do cancelamento da NFS-e (<code>cMotivo</code> do evento 101101), em <code>nfseCancel()</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>ISSUANCE_ERROR</code></td><td><code>1</code></td><td>Erro na emissão</td></tr>
+<tr><td><code>SERVICE_NOT_PROVIDED</code></td><td><code>2</code></td><td>Serviço não prestado</td></tr>
+<tr><td><code>OTHER</code></td><td><code>9</code></td><td>Outros</td></tr>
+</tbody></table></div>
+<h3 id="nfse-subst-c-motivo">FiscalNfseSdkNfseSubstCMotivoEnum</h3>
+<p>Motivo da substituição, em <code>nfseSubstitute()</code>. A descrição do motivo vai junto, com 15 a 255 caracteres.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>SN_EXCLUSION</code></td><td><code>01</code></td><td>Desenquadramento de NFS-e do Simples Nacional</td></tr>
+<tr><td><code>SN_INCLUSION</code></td><td><code>02</code></td><td>Enquadramento de NFS-e no Simples Nacional</td></tr>
+<tr><td><code>IMMUNITY_INCLUSION</code></td><td><code>03</code></td><td>Inclusão retroativa de imunidade/isenção</td></tr>
+<tr><td><code>IMMUNITY_EXCLUSION</code></td><td><code>04</code></td><td>Exclusão retroativa de imunidade/isenção</td></tr>
+<tr><td><code>TAKER_REJECTION</code></td><td><code>05</code></td><td>Rejeição pelo tomador/intermediário</td></tr>
+<tr><td><code>OTHER</code></td><td><code>99</code></td><td>Outros</td></tr>
+</tbody></table></div>
+<h3 id="nfse-attention-reason">FiscalNfseSdkNfseAttentionReasonEnum</h3>
+<p>Motivo do alerta <code>nfse.attention_required</code>: situação que nenhuma regra automática resolve e precisa de uma pessoa.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>RECOVERY_EXHAUSTED</code></td><td><code>RECOVERY_EXHAUSTED</code></td><td>A API tentou o número máximo de vezes no provedor e a nota segue sem desfecho</td></tr>
+<tr><td><code>CERTIFICATE_INVALID</code></td><td><code>CERTIFICATE_INVALID</code></td><td>Certificado do prestador vencido, ilegível, sem titular ou de outro titular</td></tr>
+<tr><td><code>REJECTION_ESCALATED</code></td><td><code>REJECTION_ESCALATED</code></td><td>Rejeição do provedor que exige pessoa (<code>ESCALATE</code>: certificado, ambiente, convênio, CNC)</td></tr>
+<tr><td><code>DUPLICATE_DPS_UNRESOLVED</code></td><td><code>DUPLICATE_DPS_UNRESOLVED</code></td><td>Legado: DPS duplicada (E0014) não resolvida. Hoje a API rejeita a nota nesse caso, e o motivo não aparece mais</td></tr>
+<tr><td><code>ORPHAN_UNRESOLVED</code></td><td><code>ORPHAN_UNRESOLVED</code></td><td>Nota parada em <code>SENT</code>/<code>IN_QUERY</code> que a conferência automática não conseguiu resolver</td></tr>
+<tr><td><code>CANCELLATION_UNRESOLVED</code></td><td><code>CANCELLATION_UNRESOLVED</code></td><td>Cancelamento sem desfecho após o teto de tentativas</td></tr>
+<tr><td><code>CANCELLATION_BLOCKED</code></td><td><code>CANCELLATION_BLOCKED</code></td><td>Cancelamento recusado pelo provedor por motivo que exige pessoa (autor, prazo, bloqueio)</td></tr>
+<tr><td><code>BUILD_FAILED</code></td><td><code>BUILD_FAILED</code></td><td>Falha interna ao montar a DPS (perfil de leiaute, prestador ausente): nada foi enviado</td></tr>
+<tr><td><code>DOCUMENT_MISSING</code></td><td><code>DOCUMENT_MISSING</code></td><td>NFS-e autorizada, mas a API não tem o XML dela e o provedor não devolveu o documento</td></tr>
+<tr><td><code>PROVIDER_ADJUSTED</code></td><td><code>PROVIDER_ADJUSTED</code></td><td>NFS-e autorizada com valor diferente do enviado (alíquota, incidência, redução IBS/CBS): alterado pelo provedor</td></tr>
+</tbody></table></div>
+<h3 id="nfse-advice">FiscalNfseSdkNfseAdviceEnum</h3>
+<p>O que fazer depois de uma resposta do provedor (<code>provider_result.advice</code>): nada, corrigir e reenviar, consultar, esperar ou chamar uma pessoa. A API já age sozinha nos casos automáticos, o campo serve para explicar o desfecho.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>NONE</code></td><td><code>none</code></td><td>Terminal: sucesso ou rejeição definitiva (ex.: prazo de cancelamento excedido)</td></tr>
+<tr><td><code>FIX_INPUT</code></td><td><code>fix_input</code></td><td>Rejeição de conteúdo: corrigir e reenviar (o número da DPS pode ser reusado)</td></tr>
+<tr><td><code>CONSULT_DPS</code></td><td><code>consult_dps</code></td><td>Envio sem resposta ou DPS duplicada: consultar a DPS antes de qualquer reenvio</td></tr>
+<tr><td><code>CONSULT_KEY</code></td><td><code>consult_key</code></td><td>Situação ambígua da nota: consultar pela chave (ex.: evento em nota já cancelada)</td></tr>
+<tr><td><code>WAIT_AND_RETRY</code></td><td><code>wait_and_retry</code></td><td>Aguardar e tentar de novo (excesso de chamadas ou consulta sem resposta)</td></tr>
+<tr><td><code>ESCALATE</code></td><td><code>escalate</code></td><td>Problema que exige pessoa: certificado, titular, convênio do município, cadastro CNC</td></tr>
+</tbody></table></div>
+<h3 id="nfse-include">FiscalNfseSdkNfseIncludeEnum</h3>
+<p>Listas da nota que <code>nfseFind()</code> só traz quando pedidas. Para trazer tudo: <code>nfseFind($id, ...FiscalNfseSdkNfseIncludeEnum::cases())</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>ITEMS</code></td><td><code>nfse_items</code></td><td>Itens do serviço (detalhamento informativo de <code>x_desc_serv</code>)</td></tr>
+<tr><td><code>EVENTS</code></td><td><code>nfse_events</code></td><td>Eventos (cancelamento, substituição, ofícios), resumidos</td></tr>
+</tbody></table></div>
+<h2 id="webhooks-providers">Webhooks e provedores</h2>
+<h3 id="webhook-event-type">FiscalNfseSdkWebhookEventTypeEnum</h3>
+<p>Tipo do evento de webhook (<code>type</code> do corpo e filtro <code>event_type</code> da listagem).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>NFSE_AUTHORIZED</code></td><td><code>nfse.authorized</code></td><td>NFS-e autorizada (gerada pelo provedor da nota)</td></tr>
+<tr><td><code>NFSE_REJECTED</code></td><td><code>nfse.rejected</code></td><td>DPS rejeitada pelo provedor (ou recusada antes do envio)</td></tr>
+<tr><td><code>NFSE_DISCARDED</code></td><td><code>nfse.discarded</code></td><td>NFS-e rejeitada descartada pelo integrador (o número da DPS fica sem uso)</td></tr>
+<tr><td><code>NFSE_CANCELED</code></td><td><code>nfse.canceled</code></td><td>NFS-e cancelada (101101, 305101 ou 105104)</td></tr>
+<tr><td><code>NFSE_CANCELLATION_REJECTED</code></td><td><code>nfse.cancellation_rejected</code></td><td>Pedido de cancelamento rejeitado pelo provedor</td></tr>
+<tr><td><code>NFSE_SUBSTITUTED</code></td><td><code>nfse.substituted</code></td><td>NFS-e substituida por outra (105102)</td></tr>
+<tr><td><code>NFSE_BLOCKED</code></td><td><code>nfse.blocked</code></td><td>NFS-e bloqueada por oficio (305102)</td></tr>
+<tr><td><code>NFSE_UNBLOCKED</code></td><td><code>nfse.unblocked</code></td><td>NFS-e desbloqueada por oficio (305103)</td></tr>
+<tr><td><code>NFSE_ATTENTION_REQUIRED</code></td><td><code>nfse.attention_required</code></td><td>NFS-e sem desfecho automatico (recuperacao esgotada, ESCALATE, órfã...): exige acao</td></tr>
+<tr><td><code>CERTIFICATE_EXPIRING</code></td><td><code>certificate.expiring</code></td><td>Certificado digital perto do vencimento</td></tr>
+<tr><td><code>CERTIFICATE_EXPIRED</code></td><td><code>certificate.expired</code></td><td>Certificado digital vencido</td></tr>
+<tr><td><code>PROVIDER_CIRCUIT_OPENED</code></td><td><code>provider.circuit_opened</code></td><td>Disjuntor de um provedor aberto no ambiente (<code>data.provider</code>)</td></tr>
+<tr><td><code>PROVIDER_CIRCUIT_CLOSED</code></td><td><code>provider.circuit_closed</code></td><td>Disjuntor de um provedor fechado no ambiente (<code>data.provider</code>)</td></tr>
+<tr><td><code>PROVIDER_ISSUER_BLOCKED</code></td><td><code>provider.issuer_blocked</code></td><td>Prestador bloqueado depois de HTTP 429 do provedor: chamadas suspensas por <code>nfse.providers.*.block_minutes</code></td></tr>
+<tr><td><code>WEBHOOK_TEST</code></td><td><code>webhook.test</code></td><td>Evento de teste (POST webhook-events/test). Nunca entra no outbox</td></tr>
+</tbody></table></div>
+<h3 id="webhook-delivery-status">FiscalNfseSdkWebhookDeliveryStatusEnum</h3>
+<p>Estado de uma tentativa de entrega de webhook.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>PENDING</code></td><td><code>PENDING</code></td><td>Agendada</td></tr>
+<tr><td><code>SUCCEEDED</code></td><td><code>SUCCEEDED</code></td><td>Entregue (resposta 2xx)</td></tr>
+<tr><td><code>FAILED</code></td><td><code>FAILED</code></td><td>Falhou, haverá nova tentativa</td></tr>
+<tr><td><code>EXHAUSTED</code></td><td><code>EXHAUSTED</code></td><td>Tentativas esgotadas</td></tr>
+</tbody></table></div>
+<h3 id="nfse-provider">FiscalNfseSdkNfseProviderEnum</h3>
+<p>Provedor que emite a NFS-e do emitente. Hoje é o Ambiente Nacional. Provedores municipais diretos entram aqui como novos valores quando a API passar a atendê-los.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>NACIONAL</code></td><td><code>nacional</code></td><td>Ambiente Nacional (Sefin Nacional / ADN)</td></tr>
+<tr><td><code>FAKE</code></td><td><code>fake</code></td><td>Simulador. Só em ambiente local e de testes do Fiscal-nfse. O cadastro recusa fora disso</td></tr>
+</tbody></table></div>
+<h3 id="provider-circuit-status">FiscalNfseSdkProviderCircuitStatusEnum</h3>
+<p>Estado do disjuntor de um provedor de NFS-e num ambiente.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>CLOSED</code></td><td><code>CLOSED</code></td><td>Fechado: provedor disponível, chamadas normais</td></tr>
+<tr><td><code>OPEN</code></td><td><code>OPEN</code></td><td>Aberto: provedor indisponível no ambiente (sem resposta, 5xx ou 429 seguidos)</td></tr>
+</tbody></table></div>
+<h2 id="issuer">Emitente</h2>
+<h3 id="issuer-op-simp-nac">FiscalNfseSdkIssuerOpSimpNacEnum</h3>
+<p>Situação do prestador perante o Simples Nacional (tag <code>prest/regTrib/opSimpNac</code>, TSOpSimpNac).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>NOT_OPTANT</code></td><td><code>1</code></td><td>Não optante</td></tr>
+<tr><td><code>MEI</code></td><td><code>2</code></td><td>Optante - Microempreendedor Individual (MEI)</td></tr>
+<tr><td><code>ME_EPP</code></td><td><code>3</code></td><td>Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP)</td></tr>
+</tbody></table></div>
+<h3 id="issuer-reg-ap-trib-sn">FiscalNfseSdkIssuerRegApTribSnEnum</h3>
+<p>Regime de apuração dos tributos do Simples Nacional. Obrigatório só para ME/EPP (<code>op_simp_nac</code> = 3) e proibido nos outros casos.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>SIMPLES_NACIONAL</code></td><td><code>1</code></td><td>Tributos federais e municipal pelo Simples Nacional</td></tr>
+<tr><td><code>ISSQN_OUTSIDE_SN</code></td><td><code>2</code></td><td>Federais pelo Simples Nacional e ISSQN por fora</td></tr>
+<tr><td><code>OUTSIDE_SN</code></td><td><code>3</code></td><td>Federais e municipal por fora do Simples Nacional</td></tr>
+</tbody></table></div>
+<h3 id="issuer-reg-esp-trib">FiscalNfseSdkIssuerRegEspTribEnum</h3>
+<p>Regime especial de tributação municipal do prestador (tag <code>prest/regTrib/regEspTrib</code>).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>NONE</code></td><td><code>0</code></td><td>Nenhum</td></tr>
+<tr><td><code>COOPERATIVE</code></td><td><code>1</code></td><td>Ato cooperado (cooperativa)</td></tr>
+<tr><td><code>ESTIMATE</code></td><td><code>2</code></td><td>Estimativa</td></tr>
+<tr><td><code>MUNICIPAL_MICROCOMPANY</code></td><td><code>3</code></td><td>Microempresa municipal</td></tr>
+<tr><td><code>NOTARY</code></td><td><code>4</code></td><td>Notário ou registrador</td></tr>
+<tr><td><code>SELF_EMPLOYED</code></td><td><code>5</code></td><td>Profissional autônomo</td></tr>
+<tr><td><code>PROFESSIONAL_SOCIETY</code></td><td><code>6</code></td><td>Sociedade de profissionais</td></tr>
+<tr><td><code>OTHER</code></td><td><code>9</code></td><td>Outros</td></tr>
+</tbody></table></div>
+<h3 id="issuer-series-numbering-mode">FiscalNfseSdkIssuerSeriesNumberingModeEnum</h3>
+<p>Quem numera a série da DPS: a API (<code>AUTO</code>) ou o integrador, com <code>n_dps</code> em cada emissão (<code>MANUAL</code>).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>AUTO</code></td><td><code>AUTO</code></td><td>A API reserva o próximo número, o payload da emissão não traz <code>n_dps</code></td></tr>
+<tr><td><code>MANUAL</code></td><td><code>MANUAL</code></td><td>O integrador informa <code>n_dps</code> em toda emissão, a API só confere que o número está livre</td></tr>
+</tbody></table></div>
+<h3 id="issuer-certificate-status">FiscalNfseSdkIssuerCertificateStatusEnum</h3>
+<p>Situação de um certificado do emitente: só um fica <code>ACTIVE</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>ACTIVE</code></td><td><code>ACTIVE</code></td><td>Em uso para assinar e transmitir</td></tr>
+<tr><td><code>REPLACED</code></td><td><code>REPLACED</code></td><td>Substituído por um certificado mais novo</td></tr>
+</tbody></table></div>
+<h3 id="issuer-certificate-type">FiscalNfseSdkIssuerCertificateTypeEnum</h3>
+<p>Tipo do certificado digital.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>A1</code></td><td><code>A1</code></td><td>A1: arquivo PFX, guardado cifrado pela API</td></tr>
+</tbody></table></div>
+<h2 id="common">Gerais e tabelas de referência</h2>
+<h3 id="tp-amb">FiscalNfseSdkTpAmbEnum</h3>
+<p>Ambiente da NFS-e (<code>tpAmb</code>): 1 produção, 2 homologação (produção restrita).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>PRODUCTION</code></td><td><code>1</code></td><td>Produção</td></tr>
+<tr><td><code>HOMOLOGATION</code></td><td><code>2</code></td><td>Homologação</td></tr>
+</tbody></table></div>
+<h3 id="nfse-party-role">FiscalNfseSdkNfsePartyRoleEnum</h3>
+<p>Papel da parte na NFS-e (grupo do XML, não é tag) (<code>prest | toma | interm | dest</code>).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>PROVIDER</code></td><td><code>PROVIDER</code></td><td>Prestador</td></tr>
+<tr><td><code>TAKER</code></td><td><code>TAKER</code></td><td>Tomador</td></tr>
+<tr><td><code>INTERMEDIARY</code></td><td><code>INTERMEDIARY</code></td><td>Intermediário</td></tr>
+<tr><td><code>RECIPIENT</code></td><td><code>RECIPIENT</code></td><td>Destinatário</td></tr>
+</tbody></table></div>
+<h3 id="tax-reference-dataset">FiscalNfseSdkTaxReferenceDatasetEnum</h3>
+<p>Tabela de referência consultável em <code>taxReferenceList()</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>IBS_CBS_RATES</code></td><td><code>ibs-cbs-rates</code></td><td>Alíquotas de CBS/IBS por ente</td></tr>
+<tr><td><code>IBS_CBS_CSTS</code></td><td><code>ibs-cbs-csts</code></td><td>CST do IBS/CBS</td></tr>
+<tr><td><code>IBS_CBS_CLASSIFICATIONS</code></td><td><code>ibs-cbs-classifications</code></td><td>Catálogo cClassTrib do IBS/CBS</td></tr>
+<tr><td><code>PARAMETERS</code></td><td><code>parameters</code></td><td>Parâmetros da lei com data (Reforma, retenções e limites da NFS-e)</td></tr>
+<tr><td><code>NFSE_SERVICES</code></td><td><code>nfse-services</code></td><td>Lista Nacional de Serviços da NFS-e (cTribNac)</td></tr>
+<tr><td><code>NBS</code></td><td><code>nbs</code></td><td>Nomenclatura Brasileira de Serviços</td></tr>
+<tr><td><code>NFSE_IND_OPS</code></td><td><code>nfse-ind-ops</code></td><td>Indicador da operação (cIndOp) da NFS-e</td></tr>
+<tr><td><code>NFSE_CORRELATIONS</code></td><td><code>nfse-correlations</code></td><td>Correlação cTribNac x NBS x cClassTrib x cIndOp (Anexo VIII)</td></tr>
+</tbody></table></div>
+<h3 id="tax-reference-municipal-agreement-status">FiscalNfseSdkTaxReferenceMunicipalAgreementStatusEnum</h3>
+<p>Situação do convênio do município na parametrização municipal da NFS-e.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>ACTIVE</code></td><td><code>active</code></td><td>Município conveniado ao Sistema Nacional NFS-e</td></tr>
+<tr><td><code>INACTIVE</code></td><td><code>inactive</code></td><td>Município sem convênio</td></tr>
+<tr><td><code>UNKNOWN</code></td><td><code>unknown</code></td><td>Situação não informada ou não reconhecida</td></tr>
+</tbody></table></div>
+<h3 id="tax-reference-resolve-warning">FiscalNfseSdkTaxReferenceResolveWarningEnum</h3>
+<p>Aviso de um item de <code>taxReferenceResolve()</code>: dado que a resolução não encontrou ou simulou.</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>IBS_CBS_RATE_NOT_FOUND</code></td><td><code>IBS_CBS_RATE_NOT_FOUND</code></td><td>Sem alíquota de CBS/IBS vigente para algum ente na data</td></tr>
+<tr><td><code>IBS_CBS_RATE_SIMULATED</code></td><td><code>IBS_CBS_RATE_SIMULATED</code></td><td>Alguma alíquota usada e simulada (lei do ente ainda não publicada)</td></tr>
+<tr><td><code>CCLASSTRIB_NOT_FOUND</code></td><td><code>CCLASSTRIB_NOT_FOUND</code></td><td>cClassTrib informado inexistente ou fora de vigência na data</td></tr>
+<tr><td><code>NFSE_SERVICE_NOT_FOUND</code></td><td><code>NFSE_SERVICE_NOT_FOUND</code></td><td>cTribNac informado inexistente ou fora de vigência na data</td></tr>
+</tbody></table></div>
+<h3 id="paginate-type">FiscalNfseSdkPaginateTypeEnum</h3>
+<p>Tipo de paginação das listagens que aceitam <code>paginate_type</code> (emitentes e tabelas de referência).</p>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Valor</th><th>Significado</th></tr></thead><tbody>
+<tr><td><code>CURSOR</code></td><td><code>0</code></td><td>Paginação por cursor</td></tr>
+<tr><td><code>SIMPLE</code></td><td><code>1</code></td><td>Paginação simples (sem total)</td></tr>
+<tr><td><code>NORMAL</code></td><td><code>2</code></td><td>Paginação completa (com total)</td></tr>
+<tr><td><code>NONE</code></td><td><code>9</code></td><td>Sem paginação</td></tr>
+</tbody></table></div>
+<h3 id="uf">FiscalNfseSdkUfEnum</h3>
+<p>Sigla da UF, com o nome do estado no <code>label()</code>. Os 27 estados e <code>EX</code> (exterior).</p>
+<h2 id="fiscal-enums">Enums fiscais da nota</h2>
+<p>Campos de domínio do leiaute da DPS. O nome do enum vem da tag (<code>tribISSQN</code> → <code>FiscalNfseSdkNfseTribIssqnEnum</code>), e cada case está documentado no código. Use na montagem do <code>FiscalNfseSdkNfseCreateDto</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Enum</th><th>Cases</th><th>Campo / tag</th></tr></thead><tbody>
+<tr><td><code>FiscalNfseSdkNfseAmbGerEnum</code></td><td>2</td><td>Ambiente gerador da NFS-e (<code>ambGer</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseBcAdjustmentDocKindEnum</code></td><td>5</td><td>Escolha do documento de ajuste da BC (não é tag) (<code>docAjusteBC | docDedRed</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseCMotivoEmisTiEnum</code></td><td>4</td><td>Motivo da emissão da DPS pelo tomador/intermediário (<code>cMotivoEmisTI</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseCNaoNifEnum</code></td><td>3</td><td>Motivo da não informação do NIF (<code>cNaoNIF</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseFinNfseEnum</code></td><td>3</td><td>Finalidade da NFS-e (<code>finNFSe</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseIndDestEnum</code></td><td>2</td><td>Destinatário da operação (<code>indDest</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseIndDoacaoEnum</code></td><td>2</td><td>Operação de doação (NT 009) (<code>IBSCBS/indDoacao</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseIndFinalEnum</code></td><td>2</td><td>Operação de uso ou consumo pessoal (art. 57 LC 214) (<code>IBSCBS/indFinal</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseIndZfmalcEnum</code></td><td>2</td><td>CBS zero na ZFM/ALC (arts. 451/466 LC 214) (<code>IBSCBS/indZFMALC</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseMdPrestacaoEnum</code></td><td>6</td><td>Modo de prestação do serviço no comércio exterior (<code>comExt/mdPrestacao</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseMdicEnum</code></td><td>2</td><td>Compartilhar a NFS-e com a SECEX/MDIC (<code>comExt/mdic</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseMovTempBensEnum</code></td><td>4</td><td>Vínculo da operação à movimentação temporária de bens (<code>comExt/movTempBens</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseProcEmiEnum</code></td><td>3</td><td>Processo de emissão da DPS (<code>procEmi</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseReferencedDocumentKindEnum</code></td><td>2</td><td>Grupo da NFS-e referenciada (não é tag) (<code>gRefNFSe | gPagAntecipado</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseRegApIbsCbsSnEnum</code></td><td>3</td><td>Regime de apuração do IBS/CBS do optante do Simples Nacional (NT 009) (<code>regApIBSCBSSN</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTipoChaveDfeEnum</code></td><td>4</td><td>Tipo da chave do documento fiscal eletrônico (<code>dFeNacional/tipoChaveDFe</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTotTribModeEnum</code></td><td>4</td><td>Qual escolha do grupo totTrib vai no XML (não é tag) (<code>totTrib</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpAjusteBcLocImoveisEnum</code></td><td>5</td><td>Tipo do ajuste da BC do IBS/CBS na locação de imóveis (<code>gAjusteBCLocImoveis/tpAjusteBCLocImoveis</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpBmEnum</code></td><td>4</td><td>Tipo do benefício municipal aplicado (<code>valores/tpBM</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpDescontoEnum</code></td><td>2</td><td>Tipo do desconto do condomínio (<code>gDesconto/tpDesconto</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpEmisEnum</code></td><td>2</td><td>Tipo de emissão da NFS-e (<code>tpEmis</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpEmitEnum</code></td><td>3</td><td>Emitente da DPS (<code>tpEmit</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpEnteGovEnum</code></td><td>4</td><td>Tipo do ente governamental (<code>IBSCBS/tpEnteGov</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpImunidadeEnum</code></td><td>6</td><td>Tipo de imunidade do ISSQN (CF art. 150, VI) (<code>tpImunidade</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpOperEnum</code></td><td>5</td><td>Tipo da operação com ente governamental ou imóvel (<code>IBSCBS/tpOper</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpRetIssqnEnum</code></td><td>3</td><td>Retenção do ISSQN (<code>tpRetISSQN</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpRetPisCofinsEnum</code></td><td>10</td><td>Retenção de PIS/COFINS/CSLL (<code>tpRetPisCofins</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTpSuspEnum</code></td><td>2</td><td>Tipo da suspensão da exigibilidade do ISSQN (<code>exigSusp/tpSusp</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseTribIssqnEnum</code></td><td>4</td><td>Tributação do ISSQN (<code>tribISSQN</code>).</td></tr>
+<tr><td><code>FiscalNfseSdkNfseVincPrestEnum</code></td><td>8</td><td>Vínculo entre as partes no comércio exterior (<code>comExt/vincPrest</code>).</td></tr>
+</tbody></table></div>
+</article>

@@ -1,0 +1,123 @@
+<article>
+<h1>Início rápido</h1>
+<p class="subtitle">
+  Uma NFS-e de ponta a ponta: cadastrar o emitente uma vez, emitir, receber o desfecho por
+  webhook e entregar o DANFSe.
+</p>
+
+<h2 id="issuer">1. Garanta o emitente e o certificado</h2>
+<p>
+  Os dois são <em>upserts</em>: podem rodar a cada deploy ou a cada vez que a tela de
+  configuração for salva. Criam na primeira vez e atualizam (ou não fazem nada) nas seguintes.
+</p>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Laravel\FiscalNfseSdk;
+use Puzl\FiscalNfseSdk\Features\IssuerUpsert\Dtos\FiscalNfseSdkIssuerUpsertDto;
+use Puzl\FiscalNfseSdk\Features\IssuerCertificateUpsert\Dtos\FiscalNfseSdkIssuerCertificateUpsertDto;
+
+$issuer = FiscalNfseSdk::issuerUpsert(FiscalNfseSdkIssuerUpsertDto::from([
+    'cnpj_cpf' => '11222333000181',
+    'im' => '123456',
+    'x_nome' => 'MINHA EMPRESA LTDA',
+    'x_lgr' => 'Rua XV de Novembro', 'nro' => '100', 'x_bairro' => 'Centro',
+    'c_mun' => '4106902', 'cep' => '80010000',
+    'op_simp_nac' => '1',   // 1 não optante, 2 MEI, 3 ME/EPP (este exige reg_ap_trib_sn)
+    'reg_esp_trib' => '0',
+    'provider' => 'nacional',
+    'issuer_series' => [
+        ['tp_amb' => '2', 'serie' => 1, 'numbering_mode' => 'AUTO', 'is_active' => true],
+    ],
+]));
+
+$issuerId = $issuer->issuer->public_id; // guarde: é o issuer_id das emissões
+
+FiscalNfseSdk::issuerCertificateUpsert(
+    $issuerId,
+    FiscalNfseSdkIssuerCertificateUpsertDto::fromFile(storage_path('certs/empresa.pfx'), $senha),
+);</pre>
+</div>
+
+<h2 id="issue">2. Emita</h2>
+<p>
+  O corpo é a DPS com os nomes das tags do leiaute. A <code>reference</code> é a chave de
+  idempotência. Use o id do pedido: a mesma <code>reference</code> nunca gera duas notas.
+</p>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Features\NfseCreate\Dtos\FiscalNfseSdkNfseCreateDto;
+
+$result = FiscalNfseSdk::nfseCreate(FiscalNfseSdkNfseCreateDto::from([
+    'issuer_id' => $issuerId,
+    'reference' => 'pedido-'.$pedido->id,
+    'tp_amb' => '2',
+    'serie' => 1,
+    'd_compet' => '2026-09-30',
+    'c_loc_prestacao' => '4106902',
+    'c_trib_nac' => '010101',
+    'x_desc_serv' => 'Desenvolvimento de software sob encomenda',
+    'v_serv' => 150,
+    'nfse_items' => [
+        ['description' => 'Horas de desenvolvimento', 'quantity' => 10, 'unit_price' => 12.5],
+        ['description' => 'Implantacao', 'quantity' => 1, 'unit_price' => 25],
+    ],
+    'nfse_parties' => [[
+        'role' => 'TAKER',
+        'cnpj' => '11222333000181', 'x_nome' => 'TOMADOR DE SERVICOS LTDA',
+        'x_lgr' => 'Rua XV de Novembro', 'nro' => '100', 'x_bairro' => 'Centro',
+        'c_mun' => '4106902', 'cep' => '80010000',
+    ]],
+]));
+
+if ($result->has_error) {
+    // 422: dado inválido (errors por campo) · 409: emitente sem certificado, número em uso...
+    throw new RuntimeException($result->firstFieldError() ?? $result->error_message);
+}
+
+$pedido->update(['nfse_id' => $result->nfse->public_id, 'nfse_status' => $result->nfse->status]); // PENDING</pre>
+</div>
+<p>
+  O <code>from()</code> recusa na hora o que a API recusaria por formato, com o caminho do campo
+  (ex.: <code>nfse_parties.0.cep</code>). O <code>n_dps</code> não é enviado na numeração
+  automática: a API numera pela série. Os <code>nfse_items</code> são um detalhamento
+  informativo do serviço. O que vale para o fisco é o <code>v_serv</code>.
+</p>
+
+<h2 id="outcome">3. Receba o desfecho</h2>
+<p>A emissão é assíncrona: o resultado chega por webhook.</p>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkWebhookEventTypeEnum as Type;
+use Puzl\FiscalNfseSdk\Features\WebhookEventVerify\Dtos\FiscalNfseSdkWebhookEventVerifyDto;
+
+// num controller
+public function __invoke(Request $request): Response
+{
+    $event = FiscalNfseSdk::webhookEventVerify(
+        FiscalNfseSdkWebhookEventVerifyDto::fromHeaders($request->getContent(), $request->headers->all()),
+    );
+
+    if ($event->has_error) {
+        return response('', 401);
+    }
+
+    $nfse = $event->nfse();
+    match ($event->typeEnum()) {
+        Type::NFSE_AUTHORIZED => Pedido::where('nfse_id', $nfse->public_id)->update(['nfse_status' => 'AUTHORIZED']),
+        Type::NFSE_REJECTED => $this->avisarRejeicao($nfse->provider_result?->message ?? $nfse->last_error),
+        default => null,
+    };
+
+    return response('', 204);
+}</pre>
+</div>
+<p>Sem webhook, consulte: <code>FiscalNfseSdk::nfseFind($nfseId)->nfse->status</code>.</p>
+
+<h2 id="danfse">4. Entregue o DANFSe</h2>
+<div class="code"><pre data-lang="php">$danfse = FiscalNfseSdk::nfseDanfse($pedido->nfse_id);
+
+return response($danfse->content, 200, [
+    'Content-Type' => 'application/pdf',
+    'Content-Disposition' => 'inline; filename="'.$pedido->id.'.pdf"',
+]);</pre>
+</div>
+
+<div class="cards">
+  <a class="card" href="#async"><h4>Assíncrono e idempotente →</h4><p>Os estados da nota e por que repetir a emissão é seguro.</p></a>
+  <a class="card" href="#issuing"><h4>Emitir NFS-e →</h4><p>Grupos opcionais, numeração manual, rejeição e reenvio corrigido.</p></a>
+</div>
+</article>

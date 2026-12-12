@@ -1,0 +1,1880 @@
+{
+    "App\\Modules\\Configuration\\Issuer\\Aggregates\\IssuerCertificate\\Shared\\Enums\\IssuerCertificateStatusEnum": {
+        "backing": "string",
+        "doc": "/**\n * Situacao do certificado. So um ACTIVE por emitente (UNIQUE sobre a coluna gerada\n * `active_marker`).\n */",
+        "cases": [
+            {
+                "name": "ACTIVE",
+                "value": "ACTIVE",
+                "doc": "/** Em uso para assinar e transmitir */",
+                "title": null
+            },
+            {
+                "name": "REPLACED",
+                "value": "REPLACED",
+                "doc": "/** Substituido por um certificado mais novo */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Aggregates\\IssuerCertificate\\Shared\\Enums\\IssuerCertificateTypeEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo do certificado digital ICP-Brasil.\n */",
+        "cases": [
+            {
+                "name": "A1",
+                "value": "A1",
+                "doc": "/** A1: arquivo PFX, guardado cifrado pela API */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerOpSimpNacEnum": {
+        "backing": "string",
+        "doc": "/**\n * Situacao do prestador perante o Simples Nacional (tag `prest/regTrib/opSimpNac`, TSOpSimpNac).\n *\n * String-backed de proposito: a coluna e ENUM nativo do MySQL, e em contexto numerico o\n * MySQL compara pelo INDICE do ENUM, nao pelo valor. O valor do case e o literal do XML.\n */",
+        "cases": [
+            {
+                "name": "NOT_OPTANT",
+                "value": "1",
+                "doc": "/** Não optante */",
+                "title": null
+            },
+            {
+                "name": "MEI",
+                "value": "2",
+                "doc": "/** Optante - Microempreendedor Individual (MEI) */",
+                "title": null
+            },
+            {
+                "name": "ME_EPP",
+                "value": "3",
+                "doc": "/** Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP) */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegApTribSnEnum": {
+        "backing": "string",
+        "doc": "/**\n * Regime de apuracao dos tributos do Simples Nacional (tag `prest/regTrib/regApTribSN`) — so ME/EPP (`opSimpNac` = 3, E0162).\n *\n * String-backed de proposito: a coluna e ENUM nativo do MySQL, e em contexto numerico o\n * MySQL compara pelo INDICE do ENUM, nao pelo valor. O valor do case e o literal do XML.\n */",
+        "cases": [
+            {
+                "name": "SIMPLES_NACIONAL",
+                "value": "1",
+                "doc": "/** Tributos federais e municipal pelo Simples Nacional */",
+                "title": null
+            },
+            {
+                "name": "ISSQN_OUTSIDE_SN",
+                "value": "2",
+                "doc": "/** Federais pelo Simples Nacional e ISSQN por fora */",
+                "title": null
+            },
+            {
+                "name": "OUTSIDE_SN",
+                "value": "3",
+                "doc": "/** Federais e municipal por fora do Simples Nacional */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegEspTribEnum": {
+        "backing": "string",
+        "doc": "/**\n * Regime especial de tributacao municipal do prestador (tag `prest/regTrib/regEspTrib`).\n *\n * String-backed de proposito: a coluna e ENUM nativo do MySQL, e em contexto numerico o\n * MySQL compara pelo INDICE do ENUM, nao pelo valor. O valor do case e o literal do XML.\n */",
+        "cases": [
+            {
+                "name": "NONE",
+                "value": "0",
+                "doc": "/** Nenhum */",
+                "title": null
+            },
+            {
+                "name": "COOPERATIVE",
+                "value": "1",
+                "doc": "/** Ato cooperado (cooperativa) */",
+                "title": null
+            },
+            {
+                "name": "ESTIMATE",
+                "value": "2",
+                "doc": "/** Estimativa */",
+                "title": null
+            },
+            {
+                "name": "MUNICIPAL_MICROCOMPANY",
+                "value": "3",
+                "doc": "/** Microempresa municipal */",
+                "title": null
+            },
+            {
+                "name": "NOTARY",
+                "value": "4",
+                "doc": "/** Notário ou registrador */",
+                "title": null
+            },
+            {
+                "name": "SELF_EMPLOYED",
+                "value": "5",
+                "doc": "/** Profissional autônomo */",
+                "title": null
+            },
+            {
+                "name": "PROFESSIONAL_SOCIETY",
+                "value": "6",
+                "doc": "/** Sociedade de profissionais */",
+                "title": null
+            },
+            {
+                "name": "OTHER",
+                "value": "9",
+                "doc": "/** Outros */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerSeriesNumberingModeEnum": {
+        "backing": "string",
+        "doc": "/**\n * Quem numera a serie (`issuer_series.numbering_mode`).\n *\n * String-backed: o valor do case e o literal gravado na coluna (ENUM nativo do MySQL).\n */",
+        "cases": [
+            {
+                "name": "AUTO",
+                "value": "AUTO",
+                "doc": "/** A API reserva o proximo numero; o payload da emissao nao traz `n_dps` */",
+                "title": null
+            },
+            {
+                "name": "MANUAL",
+                "value": "MANUAL",
+                "doc": "/** O integrador informa `n_dps` em toda emissao; a API so confere que o numero esta livre */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum": {
+        "backing": "string",
+        "doc": "/**\n * Por onde as notas sao emitidas (`issuers.provider`, copiado em `nfses.provider`).\n *\n * So entra case com adapter pronto: case sem adapter deixaria o cadastro aceitar uma opcao que\n * quebra na emissao (`03-arquitetura-multi-provedor` §1). O tipo (Nacional, Agregador, Municipal)\n * fica na tabela de capacidades da NfseLib, nao aqui.\n */",
+        "cases": [
+            {
+                "name": "NACIONAL",
+                "value": "nacional",
+                "doc": "/** Ambiente Nacional (Sefin Nacional / ADN) */",
+                "title": null
+            },
+            {
+                "name": "FAKE",
+                "value": "fake",
+                "doc": "/** Simulador (adapter Fake da NfseLib). So em local/testing: o cadastro recusa fora disso */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventOriginEnum": {
+        "backing": "string",
+        "doc": "/**\n * Origem do evento da NFS-e (`nfse_events.origin`; nao e tag do leiaute).\n */",
+        "cases": [
+            {
+                "name": "OWN",
+                "value": "OWN",
+                "doc": "/** Pedido feito por este serviço */",
+                "title": null
+            },
+            {
+                "name": "RECEIVED",
+                "value": "RECEIVED",
+                "doc": "/** Evento de terceiro lido na consulta de eventos */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventStatusEnum": {
+        "backing": "string",
+        "doc": "/**\n * Situacao tecnica do evento da NFS-e (como o `nfe_events` do fiscal-nfe). `NO_RESPONSE` mantem `SENT` e vai a recuperacao: o reenvio usa o mesmo `dhEvento` (mesmos bytes).\n */",
+        "cases": [
+            {
+                "name": "PENDING",
+                "value": "PENDING",
+                "doc": "/** Pendente (aguardando o job de registro) */",
+                "title": null
+            },
+            {
+                "name": "SENT",
+                "value": "SENT",
+                "doc": "/** Transmitido ao provedor */",
+                "title": null
+            },
+            {
+                "name": "REGISTERED",
+                "value": "REGISTERED",
+                "doc": "/** Registrado */",
+                "title": null
+            },
+            {
+                "name": "REJECTED",
+                "value": "REJECTED",
+                "doc": "/** Rejeitado */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventTypeEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo do evento da NFS-e (`tpEvento`, mesmo valor do `NfseTpEventoEnum` da NfseLib). O microservico envia so o cancelamento (101101); os demais sao lidos na consulta de eventos.\n */",
+        "cases": [
+            {
+                "name": "CANCELLATION",
+                "value": "101101",
+                "doc": "/** Cancelamento */",
+                "title": null
+            },
+            {
+                "name": "CANCELLATION_ANALYSIS",
+                "value": "101103",
+                "doc": "/** Solicitação de análise fiscal para cancelamento */",
+                "title": null
+            },
+            {
+                "name": "SUBSTITUTION_CANCELLATION",
+                "value": "105102",
+                "doc": "/** Cancelamento por substituição */",
+                "title": null
+            },
+            {
+                "name": "CANCELLATION_ANALYSIS_GRANTED",
+                "value": "105104",
+                "doc": "/** Análise fiscal de cancelamento deferida */",
+                "title": null
+            },
+            {
+                "name": "CANCELLATION_ANALYSIS_DENIED",
+                "value": "105105",
+                "doc": "/** Análise fiscal de cancelamento indeferida */",
+                "title": null
+            },
+            {
+                "name": "PROVIDER_CONFIRMATION",
+                "value": "202201",
+                "doc": "/** Confirmação do prestador */",
+                "title": null
+            },
+            {
+                "name": "PROVIDER_REJECTION",
+                "value": "202205",
+                "doc": "/** Rejeição do prestador */",
+                "title": null
+            },
+            {
+                "name": "TAKER_CONFIRMATION",
+                "value": "203202",
+                "doc": "/** Confirmação do tomador */",
+                "title": null
+            },
+            {
+                "name": "TAKER_REJECTION",
+                "value": "203206",
+                "doc": "/** Rejeição do tomador */",
+                "title": null
+            },
+            {
+                "name": "INTERMEDIARY_CONFIRMATION",
+                "value": "204203",
+                "doc": "/** Confirmação do intermediário */",
+                "title": null
+            },
+            {
+                "name": "INTERMEDIARY_REJECTION",
+                "value": "204207",
+                "doc": "/** Rejeição do intermediário */",
+                "title": null
+            },
+            {
+                "name": "TACIT_CONFIRMATION",
+                "value": "205204",
+                "doc": "/** Confirmação tácita */",
+                "title": null
+            },
+            {
+                "name": "REJECTION_ANNULMENT",
+                "value": "205208",
+                "doc": "/** Anulação da rejeição */",
+                "title": null
+            },
+            {
+                "name": "OFFICIAL_CANCELLATION",
+                "value": "305101",
+                "doc": "/** Cancelamento por ofício */",
+                "title": null
+            },
+            {
+                "name": "OFFICIAL_BLOCK",
+                "value": "305102",
+                "doc": "/** Bloqueio por ofício */",
+                "title": null
+            },
+            {
+                "name": "OFFICIAL_UNBLOCK",
+                "value": "305103",
+                "doc": "/** Desbloqueio por ofício */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseAmbGerEnum": {
+        "backing": "string",
+        "doc": "/**\n * Ambiente gerador da NFS-e (`ambGer`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "MUNICIPALITY",
+                "value": "1",
+                "doc": "/** Sistema próprio do município */",
+                "title": null
+            },
+            {
+                "name": "SEFIN",
+                "value": "2",
+                "doc": "/** Sefin Nacional */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseAttentionReasonEnum": {
+        "backing": "string",
+        "doc": "/**\n * Motivo do alerta `nfse.attention_required` (`NfseAttentionService`): situacao que nenhuma regra\n * automatica resolve e pede uma pessoa. String-backed: o valor do case e o literal publicado no\n * webhook e gravado no `reason` da linha do tempo (estavel — nunca renomear).\n */",
+        "cases": [
+            {
+                "name": "RECOVERY_EXHAUSTED",
+                "value": "RECOVERY_EXHAUSTED",
+                "doc": "/** Teto de rodadas no provedor (`nfse.max_provider_rounds`) sem desfecho */",
+                "title": null
+            },
+            {
+                "name": "CERTIFICATE_INVALID",
+                "value": "CERTIFICATE_INVALID",
+                "doc": "/** Certificado do prestador vencido, ilegivel, sem titular ou de outro titular */",
+                "title": null
+            },
+            {
+                "name": "REJECTION_ESCALATED",
+                "value": "REJECTION_ESCALATED",
+                "doc": "/** Rejeicao do provedor que exige pessoa (`ESCALATE`: certificado, ambiente, convenio, CNC) */",
+                "title": null
+            },
+            {
+                "name": "DUPLICATE_DPS_UNRESOLVED",
+                "value": "DUPLICATE_DPS_UNRESOLVED",
+                "doc": "/** Legado: DPS duplicada (E0014) nao adotada. Hoje a NFS-e de outra emissao rejeita a nota (`NfseRecoverService`) */",
+                "title": null
+            },
+            {
+                "name": "ORPHAN_UNRESOLVED",
+                "value": "ORPHAN_UNRESOLVED",
+                "doc": "/** Nota parada em `SENT`/`IN_QUERY` sem Job que a conciliacao nao resolveu */",
+                "title": null
+            },
+            {
+                "name": "CANCELLATION_UNRESOLVED",
+                "value": "CANCELLATION_UNRESOLVED",
+                "doc": "/** Cancelamento sem desfecho apos o teto de tentativas */",
+                "title": null
+            },
+            {
+                "name": "CANCELLATION_BLOCKED",
+                "value": "CANCELLATION_BLOCKED",
+                "doc": "/** Cancelamento recusado pelo provedor por motivo que exige pessoa (autor, prazo, bloqueio) */",
+                "title": null
+            },
+            {
+                "name": "BUILD_FAILED",
+                "value": "BUILD_FAILED",
+                "doc": "/** Falha interna ao montar a DPS (perfil de leiaute, prestador ausente): nada foi enviado */",
+                "title": null
+            },
+            {
+                "name": "DOCUMENT_MISSING",
+                "value": "DOCUMENT_MISSING",
+                "doc": "/** NFS-e autorizada sem o XML (`DOCUMENT`) no diario e o provedor nao devolveu o documento */",
+                "title": null
+            },
+            {
+                "name": "PROVIDER_ADJUSTED",
+                "value": "PROVIDER_ADJUSTED",
+                "doc": "/** NFS-e autorizada com valor diferente do enviado (aliquota, incidencia, reducao IBS/CBS): alterado pelo provedor */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseBcAdjustmentDocKindEnum": {
+        "backing": "string",
+        "doc": "/**\n * Escolha do documento de ajuste da BC (não é tag) (`docAjusteBC | docDedRed`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "DFE_NACIONAL",
+                "value": "DFE_NACIONAL",
+                "doc": "/** Documento fiscal eletrônico nacional */",
+                "title": null
+            },
+            {
+                "name": "DOC_FISCAL_OUTRO",
+                "value": "DOC_FISCAL_OUTRO",
+                "doc": "/** Outro documento fiscal */",
+                "title": null
+            },
+            {
+                "name": "DOC_OUTRO",
+                "value": "DOC_OUTRO",
+                "doc": "/** Outro documento */",
+                "title": null
+            },
+            {
+                "name": "NFSE_MUN",
+                "value": "NFSE_MUN",
+                "doc": "/** NFS-e municipal (leiaute de produção) */",
+                "title": null
+            },
+            {
+                "name": "NF_NFS",
+                "value": "NF_NFS",
+                "doc": "/** Nota fiscal de serviço em papel (leiaute de produção) */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCMotivoEmisTiEnum": {
+        "backing": "string",
+        "doc": "/**\n * Motivo da emissão da DPS pelo tomador/intermediário (`cMotivoEmisTI`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "SERVICE_IMPORT",
+                "value": "1",
+                "doc": "/** Importação de serviço */",
+                "title": null
+            },
+            {
+                "name": "MUNICIPAL_OBLIGATION",
+                "value": "2",
+                "doc": "/** Tomador/intermediário obrigado a emitir pela legislação municipal */",
+                "title": null
+            },
+            {
+                "name": "PROVIDER_REFUSAL",
+                "value": "3",
+                "doc": "/** Recusa ou impossibilidade de emissão pelo prestador */",
+                "title": null
+            },
+            {
+                "name": "PROVIDER_NFSE_REJECTED",
+                "value": "4",
+                "doc": "/** Rejeição da NFS-e emitida pelo prestador */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCNaoNifEnum": {
+        "backing": "string",
+        "doc": "/**\n * Motivo da não informação do NIF (`cNaoNIF`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NOT_INFORMED_AT_ORIGIN",
+                "value": "0",
+                "doc": "/** Não informado na nota de origem */",
+                "title": null
+            },
+            {
+                "name": "EXEMPT",
+                "value": "1",
+                "doc": "/** Dispensado do NIF */",
+                "title": null
+            },
+            {
+                "name": "NOT_REQUIRED",
+                "value": "2",
+                "doc": "/** Não exigência do NIF */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseFinNfseEnum": {
+        "backing": "string",
+        "doc": "/**\n * Finalidade da NFS-e (`finNFSe`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "REGULAR",
+                "value": "0",
+                "doc": "/** Regular */",
+                "title": null
+            },
+            {
+                "name": "CREDIT_ADJUSTMENT",
+                "value": "1",
+                "doc": "/** Ajuste de crédito */",
+                "title": null
+            },
+            {
+                "name": "DEBIT_ADJUSTMENT",
+                "value": "2",
+                "doc": "/** Ajuste de débito */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndDestEnum": {
+        "backing": "string",
+        "doc": "/**\n * Destinatário da operação (`indDest`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "TAKER",
+                "value": "0",
+                "doc": "/** O destinatário é o tomador */",
+                "title": null
+            },
+            {
+                "name": "OTHER",
+                "value": "1",
+                "doc": "/** Destinatário diferente do tomador */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndDoacaoEnum": {
+        "backing": "string",
+        "doc": "/**\n * Operação de doação (NT 009) (`IBSCBS/indDoacao`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NO",
+                "value": "0",
+                "doc": "/** Não */",
+                "title": null
+            },
+            {
+                "name": "YES",
+                "value": "1",
+                "doc": "/** Sim */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndFinalEnum": {
+        "backing": "string",
+        "doc": "/**\n * Operação de uso ou consumo pessoal (art. 57 LC 214) (`IBSCBS/indFinal`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NO",
+                "value": "0",
+                "doc": "/** Não */",
+                "title": null
+            },
+            {
+                "name": "YES",
+                "value": "1",
+                "doc": "/** Sim */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndZfmalcEnum": {
+        "backing": "string",
+        "doc": "/**\n * CBS zero na ZFM/ALC (arts. 451/466 LC 214) (`IBSCBS/indZFMALC`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NO",
+                "value": "0",
+                "doc": "/** Não */",
+                "title": null
+            },
+            {
+                "name": "YES",
+                "value": "1",
+                "doc": "/** Sim */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMdPrestacaoEnum": {
+        "backing": "string",
+        "doc": "/**\n * Modo de prestação do serviço no comércio exterior (`comExt/mdPrestacao`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "UNKNOWN",
+                "value": "0",
+                "doc": "/** Desconhecido */",
+                "title": null
+            },
+            {
+                "name": "CROSS_BORDER",
+                "value": "1",
+                "doc": "/** Transfronteiriço */",
+                "title": null
+            },
+            {
+                "name": "CONSUMPTION_IN_BRAZIL",
+                "value": "2",
+                "doc": "/** Consumo no Brasil */",
+                "title": null
+            },
+            {
+                "name": "TEMPORARY_MOVEMENT",
+                "value": "3",
+                "doc": "/** Movimento temporário de pessoas físicas */",
+                "title": null
+            },
+            {
+                "name": "CONSUMPTION_ABROAD",
+                "value": "4",
+                "doc": "/** Consumo no exterior */",
+                "title": null
+            },
+            {
+                "name": "CONCURRENT_CONSUMPTION",
+                "value": "5",
+                "doc": "/** Consumo concomitante no território nacional e no exterior */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMdicEnum": {
+        "backing": "string",
+        "doc": "/**\n * Compartilhar a NFS-e com a SECEX/MDIC (`comExt/mdic`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "DO_NOT_SEND",
+                "value": "0",
+                "doc": "/** Não enviar ao MDIC */",
+                "title": null
+            },
+            {
+                "name": "SEND",
+                "value": "1",
+                "doc": "/** Enviar ao MDIC */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMovTempBensEnum": {
+        "backing": "string",
+        "doc": "/**\n * Vínculo da operação à movimentação temporária de bens (`comExt/movTempBens`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "UNKNOWN",
+                "value": "0",
+                "doc": "/** Desconhecido */",
+                "title": null
+            },
+            {
+                "name": "NO",
+                "value": "1",
+                "doc": "/** Não */",
+                "title": null
+            },
+            {
+                "name": "IMPORT_DECLARATION",
+                "value": "2",
+                "doc": "/** Vinculada à declaração de importação */",
+                "title": null
+            },
+            {
+                "name": "EXPORT_DECLARATION",
+                "value": "3",
+                "doc": "/** Vinculada à declaração de exportação */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfsePartyRoleEnum": {
+        "backing": "string",
+        "doc": "/**\n * Papel da parte na NFS-e (grupo do XML; não é tag) (`prest | toma | interm | dest`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "PROVIDER",
+                "value": "PROVIDER",
+                "doc": "/** Prestador */",
+                "title": null
+            },
+            {
+                "name": "TAKER",
+                "value": "TAKER",
+                "doc": "/** Tomador */",
+                "title": null
+            },
+            {
+                "name": "INTERMEDIARY",
+                "value": "INTERMEDIARY",
+                "doc": "/** Intermediário */",
+                "title": null
+            },
+            {
+                "name": "RECIPIENT",
+                "value": "RECIPIENT",
+                "doc": "/** Destinatário */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseProcEmiEnum": {
+        "backing": "string",
+        "doc": "/**\n * Processo de emissão da DPS (`procEmi`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "TAXPAYER_API",
+                "value": "1",
+                "doc": "/** API do contribuinte */",
+                "title": null
+            },
+            {
+                "name": "WEB",
+                "value": "2",
+                "doc": "/** Emissor web */",
+                "title": null
+            },
+            {
+                "name": "APP",
+                "value": "3",
+                "doc": "/** Aplicativo móvel */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseReferencedDocumentKindEnum": {
+        "backing": "string",
+        "doc": "/**\n * Grupo da NFS-e referenciada (não é tag) (`gRefNFSe | gPagAntecipado`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "REF_NFSE",
+                "value": "REF_NFSE",
+                "doc": "/** NFS-e referenciada */",
+                "title": null
+            },
+            {
+                "name": "PREPAID",
+                "value": "PREPAID",
+                "doc": "/** NFS-e de pagamento antecipado */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseRegApIbsCbsSnEnum": {
+        "backing": "string",
+        "doc": "/**\n * Regime de apuração do IBS/CBS do optante do Simples Nacional (NT 009) (`regApIBSCBSSN`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "IBS_CBS_IN_SN",
+                "value": "1",
+                "doc": "/** IBS e CBS apurados no Simples Nacional */",
+                "title": null
+            },
+            {
+                "name": "CBS_IN_SN_IBS_REGULAR",
+                "value": "2",
+                "doc": "/** CBS no Simples Nacional e IBS no regime regular */",
+                "title": null
+            },
+            {
+                "name": "IBS_CBS_REGULAR",
+                "value": "3",
+                "doc": "/** IBS e CBS no regime regular */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseStatusEnum": {
+        "backing": "string",
+        "doc": "/**\n * Situacao da NFS-e no microservico (D-18). `PENDING -> SIGNED -> SENT -> IN_QUERY -> AUTHORIZED | REJECTED | DISCARDED`;\n * `REJECTED -> PENDING` (reenvio corrigido na mesma linha, D-19); `AUTHORIZED -> CANCELED | SUBSTITUTED | BLOCKED`;\n * `BLOCKED -> AUTHORIZED` (desbloqueio 305103). Sem DRAFT e sem ERROR: `NO_RESPONSE` vai a `IN_QUERY`.\n */",
+        "cases": [
+            {
+                "name": "PENDING",
+                "value": "PENDING",
+                "doc": "/** Pendente (numerada, aguardando o job de emissão) */",
+                "title": null
+            },
+            {
+                "name": "SIGNED",
+                "value": "SIGNED",
+                "doc": "/** DPS assinada, ainda não transmitida */",
+                "title": null
+            },
+            {
+                "name": "SENT",
+                "value": "SENT",
+                "doc": "/** Transmitida ao provedor */",
+                "title": null
+            },
+            {
+                "name": "IN_QUERY",
+                "value": "IN_QUERY",
+                "doc": "/** Em consulta (sem retorno conclusivo do provedor) */",
+                "title": null
+            },
+            {
+                "name": "AUTHORIZED",
+                "value": "AUTHORIZED",
+                "doc": "/** Autorizada */",
+                "title": null
+            },
+            {
+                "name": "REJECTED",
+                "value": "REJECTED",
+                "doc": "/** Rejeitada */",
+                "title": null
+            },
+            {
+                "name": "DISCARDED",
+                "value": "DISCARDED",
+                "doc": "/** Descartada (desistência; o número fica sem uso) */",
+                "title": null
+            },
+            {
+                "name": "CANCELED",
+                "value": "CANCELED",
+                "doc": "/** Cancelada */",
+                "title": null
+            },
+            {
+                "name": "SUBSTITUTED",
+                "value": "SUBSTITUTED",
+                "doc": "/** Substituída */",
+                "title": null
+            },
+            {
+                "name": "BLOCKED",
+                "value": "BLOCKED",
+                "doc": "/** Bloqueada por ofício */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseSubstCMotivoEnum": {
+        "backing": "string",
+        "doc": "/**\n * Motivo da substituição da NFS-e (`subst/cMotivo`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "SN_EXCLUSION",
+                "value": "01",
+                "doc": "/** Desenquadramento de NFS-e do Simples Nacional */",
+                "title": null
+            },
+            {
+                "name": "SN_INCLUSION",
+                "value": "02",
+                "doc": "/** Enquadramento de NFS-e no Simples Nacional */",
+                "title": null
+            },
+            {
+                "name": "IMMUNITY_INCLUSION",
+                "value": "03",
+                "doc": "/** Inclusão retroativa de imunidade/isenção */",
+                "title": null
+            },
+            {
+                "name": "IMMUNITY_EXCLUSION",
+                "value": "04",
+                "doc": "/** Exclusão retroativa de imunidade/isenção */",
+                "title": null
+            },
+            {
+                "name": "TAKER_REJECTION",
+                "value": "05",
+                "doc": "/** Rejeição pelo tomador/intermediário */",
+                "title": null
+            },
+            {
+                "name": "OTHER",
+                "value": "99",
+                "doc": "/** Outros */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTipoChaveDfeEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo da chave do documento fiscal eletrônico (`dFeNacional/tipoChaveDFe`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NFSE",
+                "value": "1",
+                "doc": "/** NFS-e */",
+                "title": null
+            },
+            {
+                "name": "NFE",
+                "value": "2",
+                "doc": "/** NF-e */",
+                "title": null
+            },
+            {
+                "name": "CTE",
+                "value": "3",
+                "doc": "/** CT-e */",
+                "title": null
+            },
+            {
+                "name": "OTHER",
+                "value": "9",
+                "doc": "/** Outro */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTotTribModeEnum": {
+        "backing": "string",
+        "doc": "/**\n * Qual escolha do grupo totTrib vai no XML (não é tag) (`totTrib`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "VALUE",
+                "value": "VALUE",
+                "doc": "/** Valor aproximado dos tributos (vTotTrib) */",
+                "title": null
+            },
+            {
+                "name": "PERCENT",
+                "value": "PERCENT",
+                "doc": "/** Percentual aproximado dos tributos (pTotTrib) */",
+                "title": null
+            },
+            {
+                "name": "SN_PERCENT",
+                "value": "SN_PERCENT",
+                "doc": "/** Percentual do Simples Nacional (pTotTribSN) */",
+                "title": null
+            },
+            {
+                "name": "NONE",
+                "value": "NONE",
+                "doc": "/** Não informar (indTotTrib = 0) */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpAjusteBcLocImoveisEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo do ajuste da BC do IBS/CBS na locação de imóveis (`gAjusteBCLocImoveis/tpAjusteBCLocImoveis`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "TAXES",
+                "value": "01",
+                "doc": "/** Tributos incidentes sobre o aluguel (IPTU) */",
+                "title": null
+            },
+            {
+                "name": "EMOLUMENTS",
+                "value": "02",
+                "doc": "/** Emolumentos */",
+                "title": null
+            },
+            {
+                "name": "CONDOMINIUM",
+                "value": "03",
+                "doc": "/** Condomínio */",
+                "title": null
+            },
+            {
+                "name": "SOCIAL_REDUCER",
+                "value": "04",
+                "doc": "/** Redutor social */",
+                "title": null
+            },
+            {
+                "name": "OTHER",
+                "value": "99",
+                "doc": "/** Outras */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpBmEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo do benefício municipal aplicado (`valores/tpBM`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "EXEMPTION",
+                "value": "1",
+                "doc": "/** Isenção */",
+                "title": null
+            },
+            {
+                "name": "PERCENT_REDUCTION",
+                "value": "2",
+                "doc": "/** Redução da BC em % */",
+                "title": null
+            },
+            {
+                "name": "VALUE_REDUCTION",
+                "value": "3",
+                "doc": "/** Redução da BC em R$ */",
+                "title": null
+            },
+            {
+                "name": "DIFFERENTIATED_RATE",
+                "value": "4",
+                "doc": "/** Alíquota diferenciada */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpDescontoEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo do desconto do condomínio (`gDesconto/tpDesconto`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "UNCONDITIONAL",
+                "value": "1",
+                "doc": "/** Incondicionado */",
+                "title": null
+            },
+            {
+                "name": "CONDITIONAL",
+                "value": "2",
+                "doc": "/** Condicionado */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEmisEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo de emissão da NFS-e (`tpEmis`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NATIONAL_MODEL",
+                "value": "1",
+                "doc": "/** Modelo nacional */",
+                "title": null
+            },
+            {
+                "name": "TRANSCRIBED",
+                "value": "2",
+                "doc": "/** Transcrita do leiaute municipal */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEmitEnum": {
+        "backing": "string",
+        "doc": "/**\n * Emitente da DPS (`tpEmit`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "PROVIDER",
+                "value": "1",
+                "doc": "/** Prestador */",
+                "title": null
+            },
+            {
+                "name": "TAKER",
+                "value": "2",
+                "doc": "/** Tomador */",
+                "title": null
+            },
+            {
+                "name": "INTERMEDIARY",
+                "value": "3",
+                "doc": "/** Intermediário */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEnteGovEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo do ente governamental (`IBSCBS/tpEnteGov`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "UNION",
+                "value": "1",
+                "doc": "/** União */",
+                "title": null
+            },
+            {
+                "name": "STATE",
+                "value": "2",
+                "doc": "/** Estado */",
+                "title": null
+            },
+            {
+                "name": "FEDERAL_DISTRICT",
+                "value": "3",
+                "doc": "/** Distrito Federal */",
+                "title": null
+            },
+            {
+                "name": "MUNICIPALITY",
+                "value": "4",
+                "doc": "/** Município */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpImunidadeEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo de imunidade do ISSQN (CF art. 150, VI) (`tpImunidade`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NOT_INFORMED",
+                "value": "0",
+                "doc": "/** Imunidade não informada */",
+                "title": null
+            },
+            {
+                "name": "RECIPROCAL",
+                "value": "1",
+                "doc": "/** Patrimônio, renda ou serviços uns dos outros (a) */",
+                "title": null
+            },
+            {
+                "name": "TEMPLES",
+                "value": "2",
+                "doc": "/** Templos de qualquer culto (b) */",
+                "title": null
+            },
+            {
+                "name": "NON_PROFIT_ENTITIES",
+                "value": "3",
+                "doc": "/** Partidos, sindicatos, educação e assistência social sem fins lucrativos (c) */",
+                "title": null
+            },
+            {
+                "name": "BOOKS_AND_PAPER",
+                "value": "4",
+                "doc": "/** Livros, jornais, periódicos e o papel destinado à sua impressão (d) */",
+                "title": null
+            },
+            {
+                "name": "PHONOGRAMS",
+                "value": "5",
+                "doc": "/** Fonogramas e videofonogramas musicais produzidos no Brasil (e) */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpOperEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo da operação com ente governamental ou imóvel (`IBSCBS/tpOper`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "SUPPLY_LATER_PAYMENT",
+                "value": "1",
+                "doc": "/** Fornecimento com pagamento posterior */",
+                "title": null
+            },
+            {
+                "name": "PAYMENT_SUPPLY_DONE",
+                "value": "2",
+                "doc": "/** Recebimento do pagamento com fornecimento já realizado */",
+                "title": null
+            },
+            {
+                "name": "SUPPLY_PAYMENT_DONE",
+                "value": "3",
+                "doc": "/** Fornecimento com pagamento já realizado */",
+                "title": null
+            },
+            {
+                "name": "PAYMENT_LATER_SUPPLY",
+                "value": "4",
+                "doc": "/** Recebimento do pagamento com fornecimento posterior */",
+                "title": null
+            },
+            {
+                "name": "CONCURRENT",
+                "value": "5",
+                "doc": "/** Fornecimento e recebimento concomitantes */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpRetIssqnEnum": {
+        "backing": "string",
+        "doc": "/**\n * Retenção do ISSQN (`tpRetISSQN`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NOT_WITHHELD",
+                "value": "1",
+                "doc": "/** Não retido */",
+                "title": null
+            },
+            {
+                "name": "WITHHELD_BY_TAKER",
+                "value": "2",
+                "doc": "/** Retido pelo tomador */",
+                "title": null
+            },
+            {
+                "name": "WITHHELD_BY_INTERMEDIARY",
+                "value": "3",
+                "doc": "/** Retido pelo intermediário */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpRetPisCofinsEnum": {
+        "backing": "string",
+        "doc": "/**\n * Retenção de PIS/COFINS/CSLL (`tpRetPisCofins`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NONE_WITHHELD",
+                "value": "0",
+                "doc": "/** PIS/COFINS/CSLL não retidos */",
+                "title": null
+            },
+            {
+                "name": "PIS_COFINS_WITHHELD",
+                "value": "1",
+                "doc": "/** PIS/COFINS retidos (legado) */",
+                "title": null
+            },
+            {
+                "name": "PIS_COFINS_NOT_WITHHELD",
+                "value": "2",
+                "doc": "/** PIS/COFINS não retidos (legado) */",
+                "title": null
+            },
+            {
+                "name": "PIS_COFINS_CSLL_WITHHELD",
+                "value": "3",
+                "doc": "/** PIS, COFINS e CSLL retidos */",
+                "title": null
+            },
+            {
+                "name": "PIS_COFINS_WITHHELD_CSLL_NOT",
+                "value": "4",
+                "doc": "/** PIS e COFINS retidos, CSLL não retido */",
+                "title": null
+            },
+            {
+                "name": "PIS_WITHHELD_COFINS_CSLL_NOT",
+                "value": "5",
+                "doc": "/** PIS retido, COFINS e CSLL não retidos */",
+                "title": null
+            },
+            {
+                "name": "COFINS_WITHHELD_PIS_CSLL_NOT",
+                "value": "6",
+                "doc": "/** COFINS retido, PIS e CSLL não retidos */",
+                "title": null
+            },
+            {
+                "name": "COFINS_CSLL_WITHHELD_PIS_NOT",
+                "value": "7",
+                "doc": "/** COFINS e CSLL retidos, PIS não retido */",
+                "title": null
+            },
+            {
+                "name": "CSLL_WITHHELD_PIS_COFINS_NOT",
+                "value": "8",
+                "doc": "/** CSLL retido, PIS e COFINS não retidos */",
+                "title": null
+            },
+            {
+                "name": "PIS_CSLL_WITHHELD_COFINS_NOT",
+                "value": "9",
+                "doc": "/** PIS e CSLL retidos, COFINS não retido */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpSuspEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo da suspensão da exigibilidade do ISSQN (`exigSusp/tpSusp`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "JUDICIAL_DECISION",
+                "value": "1",
+                "doc": "/** Decisão judicial */",
+                "title": null
+            },
+            {
+                "name": "ADMINISTRATIVE_PROCESS",
+                "value": "2",
+                "doc": "/** Processo administrativo */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTribIssqnEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tributação do ISSQN (`tribISSQN`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "TAXABLE",
+                "value": "1",
+                "doc": "/** Operação tributável */",
+                "title": null
+            },
+            {
+                "name": "IMMUNITY",
+                "value": "2",
+                "doc": "/** Imunidade */",
+                "title": null
+            },
+            {
+                "name": "EXPORT",
+                "value": "3",
+                "doc": "/** Exportação de serviço */",
+                "title": null
+            },
+            {
+                "name": "NON_INCIDENCE",
+                "value": "4",
+                "doc": "/** Não incidência */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseVincPrestEnum": {
+        "backing": "string",
+        "doc": "/**\n * Vínculo entre as partes no comércio exterior (`comExt/vincPrest`). String-backed: a coluna e ENUM nativo do MySQL; o valor do case e o literal gravado.\n */",
+        "cases": [
+            {
+                "name": "NONE",
+                "value": "0",
+                "doc": "/** Sem vínculo */",
+                "title": null
+            },
+            {
+                "name": "CONTROLLED",
+                "value": "1",
+                "doc": "/** Controlada */",
+                "title": null
+            },
+            {
+                "name": "CONTROLLING",
+                "value": "2",
+                "doc": "/** Controladora */",
+                "title": null
+            },
+            {
+                "name": "AFFILIATED",
+                "value": "3",
+                "doc": "/** Coligada */",
+                "title": null
+            },
+            {
+                "name": "HEADQUARTERS",
+                "value": "4",
+                "doc": "/** Matriz */",
+                "title": null
+            },
+            {
+                "name": "BRANCH",
+                "value": "5",
+                "doc": "/** Filial ou sucursal */",
+                "title": null
+            },
+            {
+                "name": "OTHER",
+                "value": "6",
+                "doc": "/** Outro vínculo */",
+                "title": null
+            },
+            {
+                "name": "UNKNOWN",
+                "value": "9",
+                "doc": "/** Desconhecido */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Provider\\Shared\\Enums\\ProviderCircuitStatusEnum": {
+        "backing": "string",
+        "doc": "/**\n * Estado do disjuntor de um provedor por ambiente (`tp_amb`). Sem coluna: mantido em Cache.\n *\n * String-backed: o valor do case e o literal publicado no webhook.\n */",
+        "cases": [
+            {
+                "name": "CLOSED",
+                "value": "CLOSED",
+                "doc": "/** Fechado: provedor disponivel, chamadas normais */",
+                "title": null
+            },
+            {
+                "name": "OPEN",
+                "value": "OPEN",
+                "doc": "/** Aberto: provedor indisponivel no ambiente (sem resposta, 5xx ou 429 seguidos) */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\WebhookEvent\\Shared\\Enums\\WebhookDeliveryStatusEnum": {
+        "backing": "string",
+        "doc": "/**\n * Estado de uma entrega de webhook (coluna `webhook_deliveries.status`).\n *\n * String-backed: o valor do case e o literal gravado na coluna (ENUM nativo do MySQL).\n */",
+        "cases": [
+            {
+                "name": "PENDING",
+                "value": "PENDING",
+                "doc": "/** Agendada */",
+                "title": null
+            },
+            {
+                "name": "SUCCEEDED",
+                "value": "SUCCEEDED",
+                "doc": "/** Entregue (resposta 2xx) */",
+                "title": null
+            },
+            {
+                "name": "FAILED",
+                "value": "FAILED",
+                "doc": "/** Falhou, havera nova tentativa */",
+                "title": null
+            },
+            {
+                "name": "EXHAUSTED",
+                "value": "EXHAUSTED",
+                "doc": "/** Tentativas esgotadas */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\WebhookEvent\\Shared\\Enums\\WebhookEventTypeEnum": {
+        "backing": "string",
+        "doc": "/**\n * Tipo de evento de webhook (coluna `webhook_events.event_type`).\n *\n * `nfse.*` exige `nfse_id`; `certificate.*` exige `issuer_certificate_id`; `provider.*` e do\n * ambiente (sem nota). String-backed: o valor do case e o literal gravado na coluna (ENUM\n * nativo do MySQL).\n */",
+        "cases": [
+            {
+                "name": "NFSE_AUTHORIZED",
+                "value": "nfse.authorized",
+                "doc": "/** NFS-e autorizada (gerada pelo provedor da nota) */",
+                "title": null
+            },
+            {
+                "name": "NFSE_REJECTED",
+                "value": "nfse.rejected",
+                "doc": "/** DPS rejeitada pelo provedor (ou recusada antes do envio) */",
+                "title": null
+            },
+            {
+                "name": "NFSE_DISCARDED",
+                "value": "nfse.discarded",
+                "doc": "/** NFS-e rejeitada descartada pelo integrador (o numero da DPS fica sem uso) */",
+                "title": null
+            },
+            {
+                "name": "NFSE_CANCELED",
+                "value": "nfse.canceled",
+                "doc": "/** NFS-e cancelada (101101, 305101 ou 105104) */",
+                "title": null
+            },
+            {
+                "name": "NFSE_CANCELLATION_REJECTED",
+                "value": "nfse.cancellation_rejected",
+                "doc": "/** Pedido de cancelamento rejeitado pelo provedor */",
+                "title": null
+            },
+            {
+                "name": "NFSE_SUBSTITUTED",
+                "value": "nfse.substituted",
+                "doc": "/** NFS-e substituida por outra (105102) */",
+                "title": null
+            },
+            {
+                "name": "NFSE_BLOCKED",
+                "value": "nfse.blocked",
+                "doc": "/** NFS-e bloqueada por oficio (305102) */",
+                "title": null
+            },
+            {
+                "name": "NFSE_UNBLOCKED",
+                "value": "nfse.unblocked",
+                "doc": "/** NFS-e desbloqueada por oficio (305103) */",
+                "title": null
+            },
+            {
+                "name": "NFSE_ATTENTION_REQUIRED",
+                "value": "nfse.attention_required",
+                "doc": "/** NFS-e sem desfecho automatico (recuperacao esgotada, ESCALATE, orfa...): exige acao */",
+                "title": null
+            },
+            {
+                "name": "CERTIFICATE_EXPIRING",
+                "value": "certificate.expiring",
+                "doc": "/** Certificado digital perto do vencimento */",
+                "title": null
+            },
+            {
+                "name": "CERTIFICATE_EXPIRED",
+                "value": "certificate.expired",
+                "doc": "/** Certificado digital vencido */",
+                "title": null
+            },
+            {
+                "name": "PROVIDER_CIRCUIT_OPENED",
+                "value": "provider.circuit_opened",
+                "doc": "/** Disjuntor de um provedor aberto no ambiente (`data.provider`) */",
+                "title": null
+            },
+            {
+                "name": "PROVIDER_CIRCUIT_CLOSED",
+                "value": "provider.circuit_closed",
+                "doc": "/** Disjuntor de um provedor fechado no ambiente (`data.provider`) */",
+                "title": null
+            },
+            {
+                "name": "PROVIDER_ISSUER_BLOCKED",
+                "value": "provider.issuer_blocked",
+                "doc": "/** Prestador bloqueado depois de HTTP 429 do provedor: chamadas suspensas por `nfse.providers.*.block_minutes` */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Enums\\DatasetResolveWarningEnum": {
+        "backing": "string",
+        "doc": null,
+        "cases": [
+            {
+                "name": "IBS_CBS_RATE_NOT_FOUND",
+                "value": "IBS_CBS_RATE_NOT_FOUND",
+                "doc": "/** Sem aliquota de CBS/IBS vigente para algum ente na data */",
+                "title": null
+            },
+            {
+                "name": "IBS_CBS_RATE_SIMULATED",
+                "value": "IBS_CBS_RATE_SIMULATED",
+                "doc": "/** Alguma aliquota usada e simulada (lei do ente ainda nao publicada) */",
+                "title": null
+            },
+            {
+                "name": "CCLASSTRIB_NOT_FOUND",
+                "value": "CCLASSTRIB_NOT_FOUND",
+                "doc": "/** cClassTrib informado inexistente ou fora de vigencia na data */",
+                "title": null
+            },
+            {
+                "name": "NFSE_SERVICE_NOT_FOUND",
+                "value": "NFSE_SERVICE_NOT_FOUND",
+                "doc": "/** cTribNac informado inexistente ou fora de vigencia na data */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\Dataset\\Shared\\Enums\\DatasetCodeEnum": {
+        "backing": "string",
+        "doc": null,
+        "cases": [
+            {
+                "name": "IBS_CBS_RATES",
+                "value": "ibs-cbs-rates",
+                "doc": "/** Aliquotas de CBS/IBS por ente */",
+                "title": null
+            },
+            {
+                "name": "IBS_CBS_CSTS",
+                "value": "ibs-cbs-csts",
+                "doc": "/** CST do IBS/CBS */",
+                "title": null
+            },
+            {
+                "name": "IBS_CBS_CLASSIFICATIONS",
+                "value": "ibs-cbs-classifications",
+                "doc": "/** Catalogo cClassTrib do IBS/CBS */",
+                "title": null
+            },
+            {
+                "name": "PARAMETERS",
+                "value": "parameters",
+                "doc": "/** Parametros da lei com data (Reforma, retencoes e limites da NFS-e) */",
+                "title": null
+            },
+            {
+                "name": "NFSE_SERVICES",
+                "value": "nfse-services",
+                "doc": "/** Lista Nacional de Servicos da NFS-e (cTribNac) */",
+                "title": null
+            },
+            {
+                "name": "NBS",
+                "value": "nbs",
+                "doc": "/** Nomenclatura Brasileira de Servicos */",
+                "title": null
+            },
+            {
+                "name": "NFSE_IND_OPS",
+                "value": "nfse-ind-ops",
+                "doc": "/** Indicador da operacao (cIndOp) da NFS-e */",
+                "title": null
+            },
+            {
+                "name": "NFSE_CORRELATIONS",
+                "value": "nfse-correlations",
+                "doc": "/** Correlacao cTribNac x NBS x cClassTrib x cIndOp (Anexo VIII) */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\MunicipalParameter\\Shared\\Enums\\MunicipalParameterAgreementEnum": {
+        "backing": "string",
+        "doc": null,
+        "cases": [
+            {
+                "name": "ACTIVE",
+                "value": "active",
+                "doc": "/** Municipio conveniado ao Sistema Nacional NFS-e */",
+                "title": null
+            },
+            {
+                "name": "INACTIVE",
+                "value": "inactive",
+                "doc": "/** Municipio sem convenio */",
+                "title": null
+            },
+            {
+                "name": "UNKNOWN",
+                "value": "unknown",
+                "doc": "/** Situacao nao informada ou nao reconhecida */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Shared\\Enums\\PaginateTypeEnum": {
+        "backing": "int",
+        "doc": null,
+        "cases": [
+            {
+                "name": "CURSOR",
+                "value": 0,
+                "doc": "/** Paginacao por cursor */",
+                "title": null
+            },
+            {
+                "name": "SIMPLE",
+                "value": 1,
+                "doc": "/** Paginacao simples (sem total) */",
+                "title": null
+            },
+            {
+                "name": "NORMAL",
+                "value": 2,
+                "doc": "/** Paginacao completa (com total) */",
+                "title": null
+            },
+            {
+                "name": "NONE",
+                "value": 9,
+                "doc": "/** Sem paginacao */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Shared\\Enums\\TpAmbEnum": {
+        "backing": "string",
+        "doc": "/**\n * Ambiente do fisco (tag `tpAmb`).\n *\n * String-backed: as colunas sao ENUM nativo do MySQL, e em contexto numerico o MySQL\n * compara pelo INDICE do ENUM. Transversal (emitente, notas, eventos), por isso mora em\n * `app/Shared/Enums`.\n */",
+        "cases": [
+            {
+                "name": "PRODUCTION",
+                "value": "1",
+                "doc": "/** Producao */",
+                "title": null
+            },
+            {
+                "name": "HOMOLOGATION",
+                "value": "2",
+                "doc": "/** Homologacao */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Shared\\Enums\\UfEnum": {
+        "backing": "string",
+        "doc": "/**\n * Sigla da UF (tag `UF`, tipos TUf / TUfEmi do XSD).\n *\n * Transversal: emitente, destinatario, transportador e eventos usam a mesma lista, por\n * isso mora em `app/Shared/Enums`. `EX` (exterior) so e aceito onde o XSD usa TUf —\n * o endereco do emitente (TUfEmi) nao aceita `EX`.\n *\n * Os parametros por UF vivem aqui como metodos; `EX` devolve null para eles.\n */",
+        "cases": [
+            {
+                "name": "AC",
+                "value": "AC",
+                "doc": "/** Acre */",
+                "title": null
+            },
+            {
+                "name": "AL",
+                "value": "AL",
+                "doc": "/** Alagoas */",
+                "title": null
+            },
+            {
+                "name": "AM",
+                "value": "AM",
+                "doc": "/** Amazonas */",
+                "title": null
+            },
+            {
+                "name": "AP",
+                "value": "AP",
+                "doc": "/** Amapá */",
+                "title": null
+            },
+            {
+                "name": "BA",
+                "value": "BA",
+                "doc": "/** Bahia */",
+                "title": null
+            },
+            {
+                "name": "CE",
+                "value": "CE",
+                "doc": "/** Ceará */",
+                "title": null
+            },
+            {
+                "name": "DF",
+                "value": "DF",
+                "doc": "/** Distrito Federal */",
+                "title": null
+            },
+            {
+                "name": "ES",
+                "value": "ES",
+                "doc": "/** Espírito Santo */",
+                "title": null
+            },
+            {
+                "name": "GO",
+                "value": "GO",
+                "doc": "/** Goiás */",
+                "title": null
+            },
+            {
+                "name": "MA",
+                "value": "MA",
+                "doc": "/** Maranhão */",
+                "title": null
+            },
+            {
+                "name": "MG",
+                "value": "MG",
+                "doc": "/** Minas Gerais */",
+                "title": null
+            },
+            {
+                "name": "MS",
+                "value": "MS",
+                "doc": "/** Mato Grosso do Sul */",
+                "title": null
+            },
+            {
+                "name": "MT",
+                "value": "MT",
+                "doc": "/** Mato Grosso */",
+                "title": null
+            },
+            {
+                "name": "PA",
+                "value": "PA",
+                "doc": "/** Pará */",
+                "title": null
+            },
+            {
+                "name": "PB",
+                "value": "PB",
+                "doc": "/** Paraíba */",
+                "title": null
+            },
+            {
+                "name": "PE",
+                "value": "PE",
+                "doc": "/** Pernambuco */",
+                "title": null
+            },
+            {
+                "name": "PI",
+                "value": "PI",
+                "doc": "/** Piauí */",
+                "title": null
+            },
+            {
+                "name": "PR",
+                "value": "PR",
+                "doc": "/** Paraná */",
+                "title": null
+            },
+            {
+                "name": "RJ",
+                "value": "RJ",
+                "doc": "/** Rio de Janeiro */",
+                "title": null
+            },
+            {
+                "name": "RN",
+                "value": "RN",
+                "doc": "/** Rio Grande do Norte */",
+                "title": null
+            },
+            {
+                "name": "RO",
+                "value": "RO",
+                "doc": "/** Rondônia */",
+                "title": null
+            },
+            {
+                "name": "RR",
+                "value": "RR",
+                "doc": "/** Roraima */",
+                "title": null
+            },
+            {
+                "name": "RS",
+                "value": "RS",
+                "doc": "/** Rio Grande do Sul */",
+                "title": null
+            },
+            {
+                "name": "SC",
+                "value": "SC",
+                "doc": "/** Santa Catarina */",
+                "title": null
+            },
+            {
+                "name": "SE",
+                "value": "SE",
+                "doc": "/** Sergipe */",
+                "title": null
+            },
+            {
+                "name": "SP",
+                "value": "SP",
+                "doc": "/** São Paulo */",
+                "title": null
+            },
+            {
+                "name": "TO",
+                "value": "TO",
+                "doc": "/** Tocantins */",
+                "title": null
+            },
+            {
+                "name": "EX",
+                "value": "EX",
+                "doc": "/** Exterior */",
+                "title": null
+            }
+        ]
+    },
+    "App\\Shared\\Libraries\\NfseLib\\Adapters\\Base\\Shared\\Enums\\NfseAdviceEnum": {
+        "backing": "string",
+        "doc": "/**\n * O que o microservico deve fazer depois de uma resposta da lib (techspec §7, `04` §3). Deriva do\n * mesmo classificador do status (`NfseResponseClassifier`), nunca da descricao da mensagem. A lib\n * nao executa o fallback (D-06): so informa.\n *\n * Sem `EnumTrait` de proposito: a lib nao depende de nada do projeto fora da propria pasta (portabilidade).\n */",
+        "cases": [
+            {
+                "name": "NONE",
+                "value": "none",
+                "doc": "/** Terminal: sucesso ou rejeicao definitiva (ex.: prazo de cancelamento excedido) */",
+                "title": null
+            },
+            {
+                "name": "FIX_INPUT",
+                "value": "fix_input",
+                "doc": "/** Rejeicao de conteudo: corrigir e reenviar (o nDPS pode ser reusado com XML novo — D-07) */",
+                "title": null
+            },
+            {
+                "name": "CONSULT_DPS",
+                "value": "consult_dps",
+                "doc": "/** Envio sem resposta ou DPS duplicada: `consultDps` antes de qualquer reenvio */",
+                "title": null
+            },
+            {
+                "name": "CONSULT_KEY",
+                "value": "consult_key",
+                "doc": "/** Situacao ambigua da nota: consultar pela chave (ex.: evento em nota ja cancelada) */",
+                "title": null
+            },
+            {
+                "name": "WAIT_AND_RETRY",
+                "value": "wait_and_retry",
+                "doc": "/** Aguardar e tentar de novo (429/bloqueio de consumo: `retryAfterSeconds`; GET sem resposta) */",
+                "title": null
+            },
+            {
+                "name": "ESCALATE",
+                "value": "escalate",
+                "doc": "/** Problema que exige pessoa: certificado, titular, convenio do municipio, cadastro CNC */",
+                "title": null
+            }
+        ]
+    }
+}

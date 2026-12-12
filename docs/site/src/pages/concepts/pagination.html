@@ -1,0 +1,73 @@
+<article>
+<h1>Paginação</h1>
+<p class="subtitle">
+  As listagens fiscais paginam por <strong>cursor</strong>: você pede uma página, recebe o cursor
+  da próxima em <code>next_page</code> e o devolve no <code>page</code> do filtro.
+</p>
+
+<h2 id="cursor">Percorrendo todas as páginas</h2>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Features\NfseList\Dtos\FiscalNfseSdkNfseListFilterDto;
+
+$filter = FiscalNfseSdkNfseListFilterDto::from([
+    'status' => ['AUTHORIZED', 'CANCELED'],
+    'from' => '2026-10-01T03:00:00Z',
+    'to' => '2026-11-01T02:59:59Z',
+    'limit' => 100,
+]);
+
+do {
+    $page = FiscalNfseSdk::nfseList($filter);
+
+    if ($page->has_error) {
+        throw new RuntimeException($page->error_message);
+    }
+
+    foreach ($page->items as $nfse) {
+        // $nfse->public_id, $nfse->status, $nfse->n_nfse, $nfse->v_serv...
+    }
+
+    $filter->page = $page->next_page;
+} while ($page->hasNextPage());</pre>
+</div>
+
+<h2 id="fields">Campos da página</h2>
+<div class="table-wrap">
+<table class="api">
+<tbody>
+<tr><td><code>array $items</code></td><td>Os itens, tipados por listagem.</td></tr>
+<tr><td><code>bool $has_next_page</code></td><td>Há mais páginas.</td></tr>
+<tr><td><code>string $next_page</code></td><td>Cursor da próxima página. Vazio na última.</td></tr>
+<tr><td><code>hasNextPage(): bool</code></td><td>Sucesso, há próxima e o cursor não está vazio.</td></tr>
+<tr><td><code>int $per_page</code></td><td>Itens por página.</td></tr>
+<tr><td><code>int $current_page</code>, <code>$last_page</code>, <code>$total_count</code></td><td><code>0</code> no cursor (a API não conta o total). Preenchidos só na paginação numerada.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout warn">
+  <span class="ico">!</span>
+  <div class="body">
+    <span class="t">O cursor é opaco</span>
+    <p>
+      Não monte nem altere o cursor: a API recusa cursor adulterado com 422 em
+      <code>errors.page</code>. Também não reutilize um cursor com outros filtros.
+    </p>
+  </div>
+</div>
+
+<h2 id="issuers">Emitentes: paginação numerada</h2>
+<p>
+  Só a listagem de emitentes aceita outros modos, ordenação e busca livre:
+</p>
+<div class="code"><pre data-lang="php">use Puzl\FiscalNfseSdk\Enum\FiscalNfseSdkPaginateTypeEnum;
+use Puzl\FiscalNfseSdk\Features\IssuerList\Dtos\{FiscalNfseSdkIssuerListFilterDto, FiscalNfseSdkIssuerOrderByDto, FiscalNfseSdkIssuerCustomSearchDto};
+
+$page = FiscalNfseSdk::issuerList(FiscalNfseSdkIssuerListFilterDto::from([
+    'paginate_type' => FiscalNfseSdkPaginateTypeEnum::NORMAL, // com total_count e last_page
+    'page' => '2',
+    'limit' => 20,
+    'order_by' => [FiscalNfseSdkIssuerOrderByDto::make('issuers.x_nome')],
+    'custom_search' => FiscalNfseSdkIssuerCustomSearchDto::make('12.345.678'), // CNPJ ignora pontuação
+]));</pre>
+</div>
+</article>

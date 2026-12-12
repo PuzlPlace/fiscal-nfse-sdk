@@ -1,0 +1,4719 @@
+{
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseViewDto": {
+        "doc": "/**\n * Representacao de UMA NFS-e na resposta (GET, POST, demais operacoes e `data` dos webhooks\n * `nfse.*`): colunas de `nfses` na raiz e cada filha com o nome da tabela (objeto no 1:1,\n * lista no 1:N, netos dentro dos filhos), mais os blocos derivados (`provider_result`, `substitutes`/\n * `substituted_by`, `attention`, `links`).\n *\n * Nunca expoe `id` numerico nem FK interna: `issuer_id` e o `public_id` do prestador;\n * `substituted_nfse_id`/`substituted_by_nfse_id` viram `substitutes`/`substituted_by`.\n * `request_hash`, `attempts`, `next_attempt_at` ficam de fora; `rejection_advice` sai em\n * `provider_result.advice`. `nfse_items` e `nfse_events` so vem com `?include=` (nulos quando nao pedidos).\n *\n * DESVIO CONSCIENTE da hierarquia View <- Create (como no fiscal-nfe): cada filha precisa virar a\n * versao View, entao estende BaseDto e repete as colunas. Toda data/hora em UTC `Y-m-d\\TH:i:s\\Z`.\n */",
+        "props": [
+            {
+                "name": "public_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "issuer_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/** `public_id` do prestador (emitente). */"
+            },
+            {
+                "name": "reference",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "external_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "status",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseStatusEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseStatusEnum",
+                "doc": null
+            },
+            {
+                "name": "last_error",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "signed_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "sent_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "authorized_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "canceled_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "layout_version",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dps_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_amb",
+                "type": "App\\Shared\\Enums\\TpAmbEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Shared\\Enums\\TpAmbEnum",
+                "doc": null
+            },
+            {
+                "name": "provider",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum",
+                "doc": "/** Provedor da nota (copiado do emitente na criacao). */"
+            },
+            {
+                "name": "dh_emi",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [infDPS/dhEmi] Emissao da DPS em UTC `Y-m-d\\TH:i:s\\Z` (no XML vai a hora local). */"
+            },
+            {
+                "name": "ver_aplic",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "serie",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_dps",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "d_compet",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_emit",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEmitEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEmitEnum",
+                "doc": null
+            },
+            {
+                "name": "c_motivo_emis_ti",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCMotivoEmisTiEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCMotivoEmisTiEnum",
+                "doc": null
+            },
+            {
+                "name": "ch_nfse_rej",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_loc_emi",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fin_nfse",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseFinNfseEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseFinNfseEnum",
+                "doc": null
+            },
+            {
+                "name": "tp_nfse_debito",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_nfse_credito",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "subst_ch_substda",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "subst_c_motivo",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseSubstCMotivoEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseSubstCMotivoEnum",
+                "doc": null
+            },
+            {
+                "name": "subst_x_motivo",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "op_simp_nac",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerOpSimpNacEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerOpSimpNacEnum",
+                "doc": null
+            },
+            {
+                "name": "reg_ap_trib_sn",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegApTribSnEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegApTribSnEnum",
+                "doc": null
+            },
+            {
+                "name": "reg_ap_ibs_cbs_sn",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseRegApIbsCbsSnEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseRegApIbsCbsSnEnum",
+                "doc": null
+            },
+            {
+                "name": "reg_esp_trib",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegEspTribEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegEspTribEnum",
+                "doc": null
+            },
+            {
+                "name": "ind_dest",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndDestEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndDestEnum",
+                "doc": null
+            },
+            {
+                "name": "c_loc_prestacao",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_pais_prestacao",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_trib_nac",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_trib_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_nbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_atv_sn",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_int_contrib",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_desc_serv",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "id_doc_tec",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "doc_ref",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_ped",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_inf_comp",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_receb",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_serv",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_desc_incond",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_desc_cond",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_ajuste_bc_issqn",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ajuste_bc_issqn",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ajuste_bc_ibs_cbs_com_ext",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "trib_issqn",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTribIssqnEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTribIssqnEnum",
+                "doc": null
+            },
+            {
+                "name": "c_pais_result",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_imunidade",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpImunidadeEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpImunidadeEnum",
+                "doc": null
+            },
+            {
+                "name": "exig_susp_tp_susp",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpSuspEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpSuspEnum",
+                "doc": null
+            },
+            {
+                "name": "exig_susp_n_processo",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "bm_n_bm",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "bm_v_red_bc_bm",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "bm_p_red_bc_bm",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_ret_issqn",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpRetIssqnEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpRetIssqnEnum",
+                "doc": null
+            },
+            {
+                "name": "p_aliq",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "pis_cofins_cst",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_bc_pis_cofins",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_aliq_pis",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_aliq_cofins",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_pis",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_cofins",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_ret_pis_cofins",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpRetPisCofinsEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpRetPisCofinsEnum",
+                "doc": null
+            },
+            {
+                "name": "v_ret_cp",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ret_irrf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ret_csll",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tot_trib_mode",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTotTribModeEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTotTribModeEnum",
+                "doc": null
+            },
+            {
+                "name": "v_tot_trib_fed",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_tot_trib_est",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_tot_trib_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_tot_trib_fed",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_tot_trib_est",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_tot_trib_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_tot_trib_sn",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ch_nfse",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_nfse",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_dfse",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_stat",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dh_proc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [infNFSe/dhProc] Processamento na Sefin em UTC `Y-m-d\\TH:i:s\\Z`. */"
+            },
+            {
+                "name": "provider_reference",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "provider_protocol",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "provider_verification_code",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "amb_ger",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseAmbGerEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseAmbGerEnum",
+                "doc": null
+            },
+            {
+                "name": "tp_emis",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEmisEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEmisEnum",
+                "doc": null
+            },
+            {
+                "name": "proc_emi",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseProcEmiEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseProcEmiEnum",
+                "doc": null
+            },
+            {
+                "name": "ver_aplic_nfse",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_loc_incid",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_calc_ajuste_bc_issqn",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_bm",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpBmEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpBmEnum",
+                "doc": null
+            },
+            {
+                "name": "v_calc_bm",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_bc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_aliq_aplic",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_issqn",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_total_ret",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_liq",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_out_inf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_foreign_trade",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseForeignTradeViewDto",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseForeignTradeViewDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_construction",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseConstructionViewDto",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseConstructionViewDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_event_activity",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseEventActivityViewDto",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseEventActivityViewDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_ibs_cbs",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseIbsCbsViewDto",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseIbsCbsViewDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_parties",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfsePartyViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfsePartyViewDto> */"
+            },
+            {
+                "name": "nfse_order_items",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseOrderItemViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseOrderItemViewDto> */"
+            },
+            {
+                "name": "nfse_bc_adjustment_documents",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseBcAdjustmentDocumentViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseBcAdjustmentDocumentViewDto> */"
+            },
+            {
+                "name": "nfse_referenced_documents",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseReferencedDocumentViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseReferencedDocumentViewDto> */"
+            },
+            {
+                "name": "nfse_real_estate_units",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseRealEstateUnitViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseRealEstateUnitViewDto> */"
+            },
+            {
+                "name": "nfse_movable_assets",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseMovableAssetViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseMovableAssetViewDto> */"
+            },
+            {
+                "name": "nfse_condominium_charges",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseCondominiumChargeViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseCondominiumChargeViewDto> */"
+            },
+            {
+                "name": "nfse_condominium_discounts",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseCondominiumDiscountViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseCondominiumDiscountViewDto> */"
+            },
+            {
+                "name": "nfse_payment_links",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfsePaymentLinkViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfsePaymentLinkViewDto> */"
+            },
+            {
+                "name": "nfse_items",
+                "type": "array",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseItemViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseItemViewDto>|null so com `?include=nfse_items` */"
+            },
+            {
+                "name": "nfse_events",
+                "type": "array",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseEventViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseEventViewDto>|null so com `?include=nfse_events` */"
+            },
+            {
+                "name": "provider_result",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseProviderResultViewDto",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseProviderResultViewDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "substitutes",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseReferenceViewDto",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseReferenceViewDto",
+                "enum": null,
+                "doc": "/** Nota que esta substituiu (`subst/chSubstda`). */"
+            },
+            {
+                "name": "substituted_by",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseReferenceViewDto",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseReferenceViewDto",
+                "enum": null,
+                "doc": "/** Nota que substituiu esta (evento 105102). */"
+            },
+            {
+                "name": "attention",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseAttentionViewDto",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseAttentionViewDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "links",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseLinksViewDto",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseLinksViewDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "updated_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseList\\Dtos\\NfseListDto": {
+        "doc": "/**\n * Item da listagem de NFS-e: colunas de resumo e `issuer_id` = `public_id` do prestador. Sem\n * `id` numerico. Toda data/hora em UTC `Y-m-d\\TH:i:s\\Z`.\n */",
+        "props": [
+            {
+                "name": "public_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "issuer_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "reference",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "external_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "status",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseStatusEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseStatusEnum",
+                "doc": null
+            },
+            {
+                "name": "tp_amb",
+                "type": "App\\Shared\\Enums\\TpAmbEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Shared\\Enums\\TpAmbEnum",
+                "doc": null
+            },
+            {
+                "name": "provider",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum",
+                "doc": null
+            },
+            {
+                "name": "serie",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_dps",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_nfse",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ch_nfse",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "provider_reference",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "provider_protocol",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "provider_verification_code",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fin_nfse",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseFinNfseEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseFinNfseEnum",
+                "doc": null
+            },
+            {
+                "name": "d_compet",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_serv",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_liq",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dh_emi",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [infDPS/dhEmi] Emissao da DPS em UTC (nula antes da assinatura). */"
+            },
+            {
+                "name": "authorized_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "canceled_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "updated_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Features\\NfseEventList\\Dtos\\NfseEventListDto": {
+        "doc": "/**\n * Evento da NFS-e para exibicao (lista e resposta do `POST .../cancel`). Sem ids internos;\n * data/hora em UTC `Y-m-d\\TH:i:s\\Z`.\n */",
+        "props": [
+            {
+                "name": "public_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "origin",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventOriginEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventOriginEnum",
+                "doc": "/** OWN = pedido feito aqui; RECEIVED = lido da consulta de eventos. */"
+            },
+            {
+                "name": "tp_evento",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventTypeEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventTypeEnum",
+                "doc": null
+            },
+            {
+                "name": "n_seq_evento",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "status",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventStatusEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventStatusEnum",
+                "doc": null
+            },
+            {
+                "name": "dh_evento",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [dhEvento] nulo enquanto PENDING (gravado antes do envio). */"
+            },
+            {
+                "name": "cnpj_autor",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cpf_autor",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_motivo",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [cMotivo] */"
+            },
+            {
+                "name": "x_motivo",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [xMotivo] */"
+            },
+            {
+                "name": "ch_substituta",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [chSubstituta] 105102. */"
+            },
+            {
+                "name": "evt_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [infEvento/@Id] */"
+            },
+            {
+                "name": "amb_ger",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [ambGer] 1 Municipio; 2 Sefin; 3 ADN. */"
+            },
+            {
+                "name": "n_dfse",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [nDFSe] */"
+            },
+            {
+                "name": "dh_proc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [dhProc] registro na Sefin. */"
+            },
+            {
+                "name": "last_error",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** Ultima falha/rejeicao (codigo + descricao do provedor). */"
+            },
+            {
+                "name": "links",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Features\\NfseEventList\\Dtos\\NfseEventLinksDto",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Features\\NfseEventList\\Dtos\\NfseEventLinksDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "updated_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseTimeline\\Features\\NfseTimelineList\\Dtos\\NfseTimelineListDto": {
+        "doc": "/**\n * Item da linha do tempo da NFS-e — contrato fixo (SDK e integrador dependem dele).\n *\n * `kind = step`: passo de `nfse_timelines` (`id` = `s{id}`, `step` = `NfseTimelineStepEnum`).\n * `kind = exchange`: do `xml_logs` (`id` = `x{id}` da primeira linha do item): `SIGNED`,\n * `DOCUMENT` ou `EXCHANGE` (REQUEST + RESPONSE/ERROR do mesmo documento, servico e tentativa,\n * `outcome` `RESPONSE`/`ERROR`, ou `PENDING` sem resposta ainda). `code`/`message` = codigo e\n * texto do provedor (ou do passo). Datas UTC `Y-m-d\\TH:i:s\\Z`.\n */",
+        "props": [
+            {
+                "name": "id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "kind",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "step",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "status_from",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "status_to",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "reason",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "message",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "code",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "service",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "attempt",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "outcome",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "http_status",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "error",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_event_public_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "related_nfse_public_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "actor_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "actor_name",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "xml_log_id",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** XML baixavel do item (REQUEST, SIGNED ou DOCUMENT) em `timeline/xml/{xml_log_id}`. */"
+            },
+            {
+                "name": "response_xml_log_id",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** XML da resposta (RESPONSE ou ERROR) da troca. */"
+            },
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "finished_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Features\\IssuerFind\\Dtos\\IssuerViewDto": {
+        "doc": "/**\n * Representacao de UM emitente na resposta (Create / Update / Find), com series e\n * os metadados dos certificados.\n *\n * O `id` numerico NAO e exposto: ele e interno (chave das FKs). A API identifica o\n * emitente pelo `public_id` (ULID).\n */",
+        "props": [
+            {
+                "name": "public_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "updated_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "issuer_series",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Configuration\\Issuer\\Features\\IssuerFind\\Dtos\\IssuerSeriesViewDto",
+                "enum": null,
+                "doc": "/** @var array<IssuerSeriesViewDto> */"
+            },
+            {
+                "name": "issuer_certificates",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Configuration\\Issuer\\Aggregates\\IssuerCertificate\\Features\\IssuerCertificateFind\\Dtos\\IssuerCertificateViewDto",
+                "enum": null,
+                "doc": "/** @var array<IssuerCertificateViewDto> */"
+            },
+            {
+                "name": "provider_warnings",
+                "type": "array",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/**\n     * Avisos do provedor (texto pronto para o usuario), sem bloquear o cadastro. Hoje: emitente\n     * nao optante no Nacional em municipio que o cache do convenio diz nao aderente. Vazio sem aviso.\n     *\n     * @var array<string>\n     */"
+            },
+            {
+                "name": "is_active",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "external_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cnpj_cpf",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "caepf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "im",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_nome",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_lgr",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nro",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cpl",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_bairro",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_mun",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cep",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fone",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "email",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "op_simp_nac",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerOpSimpNacEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerOpSimpNacEnum",
+                "doc": null
+            },
+            {
+                "name": "reg_ap_trib_sn",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegApTribSnEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegApTribSnEnum",
+                "doc": null
+            },
+            {
+                "name": "reg_esp_trib",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegEspTribEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerRegEspTribEnum",
+                "doc": null
+            },
+            {
+                "name": "provider",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum",
+                "doc": "/** Por onde as notas sao emitidas. Obrigatorio no create (Request). Nulo so no update = mantem o atual. */"
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Features\\IssuerList\\Dtos\\IssuerListDto": {
+        "doc": "/**\n * Item da listagem — menor que o IssuerViewDto: identifica o prestador, sem o endereco\n * completo.\n */",
+        "props": [
+            {
+                "name": "public_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "external_id",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cnpj_cpf",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_nome",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "im",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "op_simp_nac",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerOpSimpNacEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerOpSimpNacEnum",
+                "doc": null
+            },
+            {
+                "name": "provider",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\NfseProviderEnum",
+                "doc": null
+            },
+            {
+                "name": "c_mun",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "is_active",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "updated_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\WebhookEvent\\Features\\WebhookEventList\\Dtos\\WebhookEventListDto": {
+        "doc": "/**\n * Item de `GET /api/fiscal/webhook-events`: o evento como foi (ou sera) enviado e a ultima\n * tentativa. Sem ids internos — o evento e identificado pelo `public_id` (`webhook-id`).\n */",
+        "props": [
+            {
+                "name": "public_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "event_type",
+                "type": "App\\Modules\\Fiscal\\WebhookEvent\\Shared\\Enums\\WebhookEventTypeEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\WebhookEvent\\Shared\\Enums\\WebhookEventTypeEnum",
+                "doc": null
+            },
+            {
+                "name": "tp_amb",
+                "type": "App\\Shared\\Enums\\TpAmbEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Shared\\Enums\\TpAmbEnum",
+                "doc": null
+            },
+            {
+                "name": "occurred_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/** UTC `Y-m-d\\TH:i:s\\Z`. */"
+            },
+            {
+                "name": "payload",
+                "type": "array",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/**\n     * Corpo JSON do webhook (`{id, type, created_at, tp_amb, data}`) — estrutura livre por tipo.\n     *\n     * @var array<string, mixed>\n     */"
+            },
+            {
+                "name": "last_delivery",
+                "type": "App\\Modules\\Fiscal\\WebhookEvent\\Features\\WebhookEventList\\Dtos\\WebhookEventLastDeliveryDto",
+                "nullable": true,
+                "dto": "App\\Modules\\Fiscal\\WebhookEvent\\Features\\WebhookEventList\\Dtos\\WebhookEventLastDeliveryDto",
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\WebhookEvent\\Features\\WebhookEventTest\\Dtos\\WebhookEventTestDto": {
+        "doc": "/**\n * Resultado do evento de teste: o `webhook_id` enviado e o que o destino respondeu.\n * `http_status` nulo = sem resposta (rede, TLS, timeout).\n */",
+        "props": [
+            {
+                "name": "webhook_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "http_status",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "duration_ms",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "succeeded",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetVersions\\Dtos\\DatasetVersionDto": {
+        "doc": "/**\n * Versao atual de um dataset.\n */",
+        "props": [
+            {
+                "name": "code",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "version",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "changed_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveItemResultDto": {
+        "doc": "/**\n * Resultado de um item da resolucao.\n */",
+        "props": [
+            {
+                "name": "key",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ibs_cbs",
+                "type": "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveIbsCbsDto",
+                "nullable": false,
+                "dto": "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveIbsCbsDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_service",
+                "type": "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveNfseServiceDto",
+                "nullable": true,
+                "dto": "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveNfseServiceDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_correlations",
+                "type": "array",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/** @var array<int, array{nbs: string, c_class_trib: string, c_ind_op: string}> */"
+            },
+            {
+                "name": "parameters",
+                "type": "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveParametersDto",
+                "nullable": false,
+                "dto": "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveParametersDto",
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "warnings",
+                "type": "array",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/** @var array<string> codigos de DatasetResolveWarningEnum */"
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\MunicipalAgreement\\Features\\MunicipalAgreementFind\\Dtos\\MunicipalAgreementViewDto": {
+        "doc": "/**\n * Convenio municipal da Sefin Nacional. `found = false` = municipio sem convenio (404 do ADN).\n * `stale` = cache vencido devolvido porque o ADN falhou; `available = false` = sem cache e sem\n * resposta do ADN (todos os campos do convenio nulos): o chamador NAO pode ler como \"nao aderente\".\n */",
+        "props": [
+            {
+                "name": "c_mun",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_amb",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/** `1` producao | `2` homologacao */"
+            },
+            {
+                "name": "found",
+                "type": "bool",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tipo_convenio",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "aderente_ambiente_nacional",
+                "type": "bool",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "aderente_emissor_nacional",
+                "type": "bool",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** Decide a emissao do emitente nao-Simples (D-11): so `true` libera. */"
+            },
+            {
+                "name": "situacao_emissao_padrao_contribuintes_rfb",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "aderente_man",
+                "type": "bool",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "mensagem",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fetched_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "stale",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "available",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\MunicipalParameter\\Features\\MunicipalParameterFind\\Dtos\\MunicipalParameterViewDto": {
+        "doc": "/**\n * Parametrizacao municipal da NFS-e. `stale` = cache vencido devolvido porque a Sefin falhou;\n * `available = false` = sem cache e sem resposta da Sefin (`agreement = unknown`).\n */",
+        "props": [
+            {
+                "name": "c_mun",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_trib_nac",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "competence",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "agreement",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/** `active` | `inactive` | `unknown` */"
+            },
+            {
+                "name": "rate",
+                "type": "float",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "administered",
+                "type": "bool",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "benefits",
+                "type": "array",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/** @var array<int, array{id: string, description: ?string}> */"
+            },
+            {
+                "name": "fetched_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "stale",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "available",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseForeignTradeViewDto": {
+        "doc": "/**\n * `nfse_foreign_trades` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "md_prestacao",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMdPrestacaoEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMdPrestacaoEnum",
+                "doc": null
+            },
+            {
+                "name": "vinc_prest",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseVincPrestEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseVincPrestEnum",
+                "doc": null
+            },
+            {
+                "name": "tp_moeda",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_fatura",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_fatura",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "mec_af_comex_p",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "mec_af_comex_t",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "mov_temp_bens",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMovTempBensEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMovTempBensEnum",
+                "doc": null
+            },
+            {
+                "name": "n_duimp",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_due",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "mdic",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMdicEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseMdicEnum",
+                "doc": null
+            },
+            {
+                "name": "n_cont_cambio",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseConstructionViewDto": {
+        "doc": "/**\n * `nfse_constructions` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "insc_imob_fisc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_obra",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_cib",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cep",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_end_post",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cidade",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_est_prov_reg",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_lgr",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cpl",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_bairro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseEventActivityViewDto": {
+        "doc": "/**\n * `nfse_event_activities` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "x_nome",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dt_ini",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dt_fim",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "id_atv_evt",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cep",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_end_post",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cidade",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_est_prov_reg",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_lgr",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cpl",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_bairro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseIbsCbsViewDto": {
+        "doc": "/**\n * `nfse_ibs_cbs` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "ind_final",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndFinalEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndFinalEnum",
+                "doc": null
+            },
+            {
+                "name": "c_ind_op",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ind_zfmalc",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndZfmalcEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndZfmalcEnum",
+                "doc": null
+            },
+            {
+                "name": "tp_oper",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpOperEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpOperEnum",
+                "doc": null
+            },
+            {
+                "name": "tp_ente_gov",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEnteGovEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpEnteGovEnum",
+                "doc": null
+            },
+            {
+                "name": "ind_doacao",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndDoacaoEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseIndDoacaoEnum",
+                "doc": null
+            },
+            {
+                "name": "cst",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_class_trib",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_cred_pres",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cst_reg",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_class_trib_reg",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_dif_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_dif_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_dif_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ajuste_v_ibs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ajuste_v_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "estorno_v_ibs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "estorno_v_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "imovel_c_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "loc_p_copropriedade",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "loc_v_tot_oper",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "loc_v_desc_incond_tot",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "loc_v_desc_cond_tot",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "loc_d_venc_orig",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cond_d_venc_orig",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ver_calc_ibs_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_localidade_incid",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_redutor",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_bc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_calc_ajuste_bc_ibs_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_calc_ajuste_bc_loc_imoveis",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_receita_bruta_sn",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_ibs_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_red_aliq_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_aliq_efet_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_ibs_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_red_aliq_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_aliq_efet_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_red_aliq_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_aliq_efet_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_tot_nf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ibs_tot",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_cred_pres_ibs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_cred_pres_ibs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_dif_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ibs_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_dif_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ibs_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_cred_pres_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_cred_pres_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_dif_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "reg_p_aliq_efe_ibs_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "reg_v_trib_ibs_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "reg_p_aliq_efe_ibs_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "reg_v_trib_ibs_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "reg_p_aliq_efe_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "reg_v_trib_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "gov_p_ibs_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "gov_v_ibs_uf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "gov_p_ibs_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "gov_v_ibs_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "gov_p_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "gov_v_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "sn_p_ibs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "sn_v_ibs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "sn_p_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "sn_v_cbs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfsePartyViewDto": {
+        "doc": "/**\n * `nfse_parties` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "role",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfsePartyRoleEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfsePartyRoleEnum",
+                "doc": null
+            },
+            {
+                "name": "cnpj",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cpf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nif",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_nao_nif",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCNaoNifEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCNaoNifEnum",
+                "doc": null
+            },
+            {
+                "name": "caepf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "im",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_nome",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cep",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_pais",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_end_post",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cidade",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_est_prov_reg",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_lgr",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cpl",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_bairro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fone",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "email",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseOrderItemViewDto": {
+        "doc": "/**\n * `nfse_order_items` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "sequence",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_item_ped",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseBcAdjustmentDocumentViewDto": {
+        "doc": "/**\n * `nfse_bc_adjustment_documents` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "sequence",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_ajuste_bc",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_tp_ajuste_bc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_tot_doc",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ajuste_aplic",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dt_emi_doc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dt_comp_doc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "doc_kind",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseBcAdjustmentDocKindEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseBcAdjustmentDocKindEnum",
+                "doc": null
+            },
+            {
+                "name": "tipo_chave_dfe",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTipoChaveDfeEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTipoChaveDfeEnum",
+                "doc": null
+            },
+            {
+                "name": "x_tipo_chave_dfe",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "chave_dfe",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_mun_doc_fiscal",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_doc_fiscal",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_doc_fiscal",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_doc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_doc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_nfse_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_verif_nfse_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_nfs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "mod_nfs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "serie_nfs",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_cnpj",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_cpf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_nif",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_c_nao_nif",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCNaoNifEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseCNaoNifEnum",
+                "doc": null
+            },
+            {
+                "name": "fornec_caepf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_im",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_x_nome",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_c_mun",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_cep",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_c_pais",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_c_end_post",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_x_cidade",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_x_est_prov_reg",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_x_lgr",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_nro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_x_cpl",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_x_bairro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_fone",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "fornec_email",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseReferencedDocumentViewDto": {
+        "doc": "/**\n * `nfse_referenced_documents` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "kind",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseReferencedDocumentKindEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseReferencedDocumentKindEnum",
+                "doc": null
+            },
+            {
+                "name": "ch_nfse",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseRealEstateUnitViewDto": {
+        "doc": "/**\n * `nfse_real_estate_units` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "sequence",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "insc_imob_fisc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_cib",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cep",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_end_post",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cidade",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_est_prov_reg",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_lgr",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_cpl",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_bairro",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_real_estate_unit_adjustments",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseRealEstateUnitAdjustmentViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseRealEstateUnitAdjustmentViewDto> */"
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseMovableAssetViewDto": {
+        "doc": "/**\n * `nfse_movable_assets` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "sequence",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "c_ncm_bem_movel",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_ncm_bem_movel",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "qtd_ncm_bem_movel",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseCondominiumChargeViewDto": {
+        "doc": "/**\n * `nfse_condominium_charges` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "sequence",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_cobranca",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_tp_cobranca",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_cobranca",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_condominium_charge_details",
+                "type": "array",
+                "nullable": false,
+                "dto": "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseCondominiumChargeDetailViewDto",
+                "enum": null,
+                "doc": "/** @var array<NfseCondominiumChargeDetailViewDto> */"
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseCondominiumDiscountViewDto": {
+        "doc": "/**\n * `nfse_condominium_discounts` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "sequence",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_desconto",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpDescontoEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpDescontoEnum",
+                "doc": null
+            },
+            {
+                "name": "v_desconto",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_tp_desconto",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfsePaymentLinkViewDto": {
+        "doc": "/**\n * `nfse_payment_links` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "n_pag",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "id_transacao",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_meio_pgto",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cnpj_receb",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cnpj_base_psp",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseItemViewDto": {
+        "doc": "/**\n * `nfse_items` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "sequence",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "description",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "quantity",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "unit_price",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_desc_incond",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_desc_cond",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "total",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseEventViewDto": {
+        "doc": "/**\n * Evento da NFS-e (`nfse_events`) resumido, no `?include=nfse_events`: tipo, sequencia, origem,\n * estado e o ultimo erro. A lista completa, com o XML e o PDF de cada um, fica em\n * `GET nfses/{id}/events`. Datas em UTC `Y-m-d\\TH:i:s\\Z`.\n */",
+        "props": [
+            {
+                "name": "public_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_evento",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventTypeEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventTypeEnum",
+                "doc": null
+            },
+            {
+                "name": "n_seq_evento",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "origin",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventOriginEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventOriginEnum",
+                "doc": null
+            },
+            {
+                "name": "status",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventStatusEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Shared\\Enums\\NfseEventStatusEnum",
+                "doc": null
+            },
+            {
+                "name": "c_motivo",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_motivo",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "last_error",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dh_evento",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [dhEvento] Instante do pedido do evento. */"
+            },
+            {
+                "name": "dh_proc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** [dhProc] Registro do evento na Sefin. */"
+            },
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseProviderResultViewDto": {
+        "doc": "/**\n * Bloco `provider_result` (derivado, so leitura): o ultimo retorno do provedor com codigo no diario\n * (`xml_logs.code`/`message` da DPS), o `advice` da ultima rejeicao (`nfses.rejection_advice`)\n * e a identificacao da NFS-e gerada (chave, numero, `dhProc` em UTC `Y-m-d\\TH:i:s\\Z`).\n */",
+        "props": [
+            {
+                "name": "code",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "message",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "advice",
+                "type": "App\\Shared\\Libraries\\NfseLib\\Adapters\\Base\\Shared\\Enums\\NfseAdviceEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Shared\\Libraries\\NfseLib\\Adapters\\Base\\Shared\\Enums\\NfseAdviceEnum",
+                "doc": null
+            },
+            {
+                "name": "ch_nfse",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_nfse",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "dh_proc",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "provider_reference",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "provider_protocol",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "provider_verification_code",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseReferenceViewDto": {
+        "doc": "/**\n * Outra NFS-e ligada a esta (substituta ou substituida), so pelos identificadores publicos.\n */",
+        "props": [
+            {
+                "name": "public_id",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "n_nfse",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ch_nfse",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseAttentionViewDto": {
+        "doc": "/**\n * Bloco `attention` (derivado): o alerta `nfse.attention_required` em aberto — sai do ultimo\n * alerta publicado para a nota, e so enquanto ela continua no estado em que estava quando o\n * alerta saiu. `reason` e o valor do `NfseAttentionReasonEnum` gravado no envelope (texto, para\n * a leitura nao depender do enum); `occurred_at` em UTC.\n */",
+        "props": [
+            {
+                "name": "reason",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "message",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "occurred_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseLinksViewDto": {
+        "doc": "/**\n * Caminhos relativos dos recursos da nota.\n */",
+        "props": [
+            {
+                "name": "self",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "xml",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "danfse",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "events",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "timeline",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Aggregates\\NfseEvent\\Features\\NfseEventList\\Dtos\\NfseEventLinksDto": {
+        "doc": "/**\n * Links do evento. `pdf` e sempre nulo: a NfseLib nao gera PDF de evento (o comprovante do\n * cancelamento e o DANFSe com a marca \"CANCELADA\", em `GET nfses/{public_id}/danfse`).\n */",
+        "props": [
+            {
+                "name": "xml",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** XML do evento registrado (so REGISTERED). */"
+            },
+            {
+                "name": "pdf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Features\\IssuerFind\\Dtos\\IssuerSeriesViewDto": {
+        "doc": null,
+        "props": [
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "updated_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "id",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "tp_amb",
+                "type": "App\\Shared\\Enums\\TpAmbEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Shared\\Enums\\TpAmbEnum",
+                "doc": null
+            },
+            {
+                "name": "serie",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "description",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "numbering_mode",
+                "type": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerSeriesNumberingModeEnum",
+                "nullable": true,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Shared\\Enums\\IssuerSeriesNumberingModeEnum",
+                "doc": null
+            },
+            {
+                "name": "next_number",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "is_active",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Configuration\\Issuer\\Aggregates\\IssuerCertificate\\Features\\IssuerCertificateFind\\Dtos\\IssuerCertificateViewDto": {
+        "doc": "/**\n * Metadados de um certificado na resposta. PFX, senha e referencia ao cofre NUNCA saem\n * da API — por isso nao ha hierarquia Create <- View aqui (a entrada e o PFX em si).\n */",
+        "props": [
+            {
+                "name": "id",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "certificate_type",
+                "type": "App\\Modules\\Configuration\\Issuer\\Aggregates\\IssuerCertificate\\Shared\\Enums\\IssuerCertificateTypeEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Aggregates\\IssuerCertificate\\Shared\\Enums\\IssuerCertificateTypeEnum",
+                "doc": null
+            },
+            {
+                "name": "subject",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "issuer",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cnpj_cpf",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "serial_number",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "thumbprint_sha1",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "valid_from",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "valid_until",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "status",
+                "type": "App\\Modules\\Configuration\\Issuer\\Aggregates\\IssuerCertificate\\Shared\\Enums\\IssuerCertificateStatusEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Configuration\\Issuer\\Aggregates\\IssuerCertificate\\Shared\\Enums\\IssuerCertificateStatusEnum",
+                "doc": null
+            },
+            {
+                "name": "created_at",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "updated_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\WebhookEvent\\Features\\WebhookEventList\\Dtos\\WebhookEventLastDeliveryDto": {
+        "doc": "/**\n * Resumo da ultima tentativa de entrega de um evento (maior `attempt`).\n */",
+        "props": [
+            {
+                "name": "attempt",
+                "type": "int",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "status",
+                "type": "App\\Modules\\Fiscal\\WebhookEvent\\Shared\\Enums\\WebhookDeliveryStatusEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\WebhookEvent\\Shared\\Enums\\WebhookDeliveryStatusEnum",
+                "doc": null
+            },
+            {
+                "name": "http_status",
+                "type": "int",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "sent_at",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** UTC `Y-m-d\\TH:i:s\\Z` (`2026-09-25T10:42:15Z`); nulo enquanto nao saiu. */"
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveIbsCbsDto": {
+        "doc": "/**\n * IBS/CBS do item: aliquotas da Uniao, da UF e do municipio de destino.\n */",
+        "props": [
+            {
+                "name": "cbs_rate",
+                "type": "float",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ibs_uf_rate",
+                "type": "float",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ibs_mun_rate",
+                "type": "float",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "is_simulated",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "classification",
+                "type": "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveClassificationDto",
+                "nullable": true,
+                "dto": "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveClassificationDto",
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveNfseServiceDto": {
+        "doc": "/**\n * Servico da Lista Nacional da NFS-e vigente na data do item. `incidence`: `EP` | `LP` | `ET` | null.\n */",
+        "props": [
+            {
+                "name": "c_trib_nac",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "item",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "subitem",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "split",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "description",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "incidence",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "requires_construction",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "requires_event",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "pj_taker_responsible",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveParametersDto": {
+        "doc": "/**\n * Parametros da lei vigentes na data do item: redutor de compras governamentais, inicio do IBS/CBS no Simples (`Y-m-d`) e, para a NFS-e, as retencoes\n * federais, os limites do ISS e o inicio do IBS/CBS na NFS-e (`Y-m-d`; null sem linha vigente).\n */",
+        "props": [
+            {
+                "name": "gov_purchase_reducer",
+                "type": "float",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "simples_ibs_cbs_from",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "withholding",
+                "type": "array",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": "/** @var array{csrf: ?array<string, float>, irrf: ?array<string, float>, inss: ?array<string, float>, min_value: ?float, federal_gov: ?array<string, array<string, float>>, simples_taker_csrf: ?bool} */"
+            },
+            {
+                "name": "iss_rate_limits",
+                "type": "array",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": "/** @var ?array{min: float, max: float} */"
+            },
+            {
+                "name": "nfse_ibs_cbs_required_from",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "nfse_simples_ibs_cbs_required_from",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseRealEstateUnitAdjustmentViewDto": {
+        "doc": "/**\n * `nfse_real_estate_unit_adjustments` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "tp_ajuste_bc_loc_imoveis",
+                "type": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpAjusteBcLocImoveisEnum",
+                "nullable": false,
+                "dto": null,
+                "enum": "App\\Modules\\Fiscal\\Nfse\\Shared\\Enums\\NfseTpAjusteBcLocImoveisEnum",
+                "doc": null
+            },
+            {
+                "name": "x_tp_ajuste_bc_loc_imoveis",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_ajuste_bc_loc_imoveis",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\Fiscal\\Nfse\\Features\\NfseFind\\Dtos\\NfseCondominiumChargeDetailViewDto": {
+        "doc": "/**\n * `nfse_condominium_charge_details` na leitura da NFS-e: as colunas da tabela, sem `id` nem FK interna.\n */",
+        "props": [
+            {
+                "name": "tp_det_cobranca",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "x_tp_det_cobranca",
+                "type": "string",
+                "nullable": true,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "v_det_cobranca",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    },
+    "App\\Modules\\TaxReference\\Dataset\\Features\\DatasetResolve\\Dtos\\DatasetResolveClassificationDto": {
+        "doc": "/**\n * cClassTrib do item com os indicadores de grupo (do cClassTrib e do CST).\n */",
+        "props": [
+            {
+                "name": "c_class_trib",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "cst",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "name",
+                "type": "string",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_red_ibs",
+                "type": "float",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "p_red_cbs",
+                "type": "float",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ind_g_trib_regular",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ind_g_cred_pres_oper",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ind_g_mono",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ind_g_red",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            },
+            {
+                "name": "ind_g_dif",
+                "type": "bool",
+                "nullable": false,
+                "dto": null,
+                "enum": null,
+                "doc": null
+            }
+        ]
+    }
+}
